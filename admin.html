@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Owner Admin Panel — Order Desk</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg: #f6f4f1; --primary: #c2410c; --primary-dark: #9a3412; --ink: #1c1510; --muted: #6b5d55; --border: #e7ddd6; --green: #15803d; --blue: #1d4ed8; --red: #b91c1c; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body { background: var(--bg); color: var(--ink); min-height: 100vh; padding-bottom: 40px; }
+
+    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 18px; }
+    .login-card { background: #fff; width: 100%; max-width: 410px; border-radius: 22px; padding: 26px 22px; border: 1px solid var(--border); box-shadow: 0 12px 32px rgba(0,0,0,.08); }
+    header { background: linear-gradient(135deg, #1f140e, var(--primary-dark)); color: #fff; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; position: sticky; top: 0; z-index: 30; }
+    .sub-banner { padding: 10px 16px; font-size: 13px; font-weight: 700; text-align: center; display: none; }
+    .sub-warn { background: #fef3c7; color: #92400e; border-bottom: 1px solid #f59e0b; }
+    .sub-err { background: #fee2e2; color: #991b1b; border-bottom: 1px solid #ef4444; }
+
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 16px; }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 16px; }
+    .tab { padding: 9px 15px; border-radius: 999px; background: #fff; border: 1.5px solid var(--border); font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .kpi-lbl { font-size: 11.5px; color: var(--muted); font-weight: 700; }
+    .kpi-val { font-size: 22px; font-weight: 800; margin-top: 3px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 720px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select { width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 13.5px; outline: none; }
+    .field input:focus, .field select:focus { border-color: var(--primary); }
+
+    .btn { padding: 9px 14px; border-radius: 10px; border: none; font-weight: 700; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-red { background: #fee2e2; color: var(--red); }
+    .btn-ghost { background: #f3ece7; color: var(--ink); }
+    .btn-full { width: 100%; padding: 12px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #f0e8e1; vertical-align: middle; }
+    th { font-size: 11.5px; text-transform: uppercase; color: var(--muted); }
+    .tbl-wrap { overflow-x: auto; }
+    .badge { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; display: inline-block; }
+    .b-green { background: #dcfce7; color: #15803d; }
+    .b-orange { background: #ffedd5; color: #9a3412; }
+    .b-red { background: #fee2e2; color: #b91c1c; }
+    .b-blue { background: #dbeafe; color: #1d4ed8; }
+
+    .thumb-sm { width: 46px; height: 42px; border-radius: 9px; object-fit: cover; border: 1px solid var(--border); background: #faf4ef; }
+    .upload-box {
+      border: 1.5px dashed var(--border); border-radius: 12px; padding: 10px; background: #fdfaf7;
+    }
+    .preview-img { max-height: 90px; border-radius: 10px; border: 1px solid var(--border); margin-top: 8px; display: none; object-fit: cover; }
+
+    /* Edit Item Modal */
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 100; display: none; align-items: center; justify-content: center; padding: 16px; }
+    .modal-bg.open { display: flex; }
+    .modal { background: #fff; width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; border-radius: 20px; padding: 20px; }
+  </style>
+</head>
+<body>
+  <div id="loginView" class="login-wrap">
+    <div class="login-card">
+      <div style="font-size:12px;font-weight:800;color:var(--primary);text-transform:uppercase;" id="loginStoreLbl">Order Desk</div>
+      <h2 style="font-size:22px;font-weight:800;margin:4px 0 6px;">👑 Owner Admin Login</h2>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:18px;">Apne cafe ka menu, photos, rates, staff aur riders manage karein.</p>
+      <form id="loginForm">
+        <div class="field"><label>Owner Email</label><input type="email" id="emailInput" placeholder="owner@cafe.in" required /></div>
+        <div class="field"><label>Password</label><input type="password" id="passInput" placeholder="••••••••" required /></div>
+        <button type="submit" class="btn btn-primary btn-full">Login to Admin Panel</button>
+      </form>
+      <div id="loginErr" style="color:var(--red);font-size:12.5px;font-weight:600;margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <div id="appView" style="display:none;">
+    <header>
+      <div>
+        <div style="font-weight:800;font-size:16px;" id="headerTitle">👑 Owner Admin Panel</div>
+        <div style="font-size:11.5px;color:#fed7aa;" id="ownerEmailLbl"></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn btn-ghost" id="exportCsvBtn" style="padding:7px 12px;font-size:12px;">📥 Export CSV</button>
+        <button class="btn btn-red" id="logoutBtn" style="padding:7px 12px;font-size:12px;">Logout</button>
+      </div>
+    </header>
+    <div id="subBanner" class="sub-banner"></div>
+
+    <div class="wrap">
+      <div class="tabs">
+        <button class="tab active" data-tab="overview">📊 Sales & Audit</button>
+        <button class="tab" data-tab="menu">🍽️ Menu & Item Photos</button>
+        <button class="tab" data-tab="branding">🎨 Cafe Photos & Settings</button>
+        <button class="tab" data-tab="team">👥 Staff & Riders</button>
+        <button class="tab" data-tab="ledger">💵 Rider COD</button>
+        <button class="tab" data-tab="qr">📱 Links & QR</button>
+      </div>
+
+      <!-- TAB 1: Overview -->
+      <section id="tab_overview">
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-lbl">Completed Sales</div><div class="kpi-val" id="kpiRev">₹0</div></div>
+          <div class="kpi"><div class="kpi-lbl">Total Orders</div><div class="kpi-val" id="kpiOrders">0</div></div>
+          <div class="kpi"><div class="kpi-lbl">COD / UPI</div><div class="kpi-val" style="font-size:16px;" id="kpiSplit">₹0 / ₹0</div></div>
+          <div class="kpi"><div class="kpi-lbl">PIN Verified</div><div class="kpi-val" style="color:var(--green);" id="kpiPin">0</div></div>
+        </div>
+        <div class="card">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">Recent Orders & Verification Audit</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Order</th><th>Customer</th><th>Type / Pay</th><th>Total</th><th>Status</th><th>Rider / Verification</th></tr></thead>
+              <tbody id="auditBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: Menu & Item Photos -->
+      <section id="tab_menu" style="display:none;">
+        <div class="card">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:12px;">➕ Add New Menu Item (with Photo Upload)</h3>
+          <form id="addItemForm">
+            <div class="grid-2">
+              <div class="field"><label>Item Name *</label><input type="text" id="newItemName" placeholder="e.g. Paneer Tikka Pizza" required /></div>
+              <div class="field"><label>Category *</label><input type="text" id="newItemCat" placeholder="e.g. Cakes, Pizza, Burgers, Drinks" list="catSuggestions" required /><datalist id="catSuggestions"><option value="Cakes"/><option value="Pizza"/><option value="Burgers & Sandwich"/><option value="Fast Food"/><option value="Shakes & Drinks"/><option value="Main Course"/><option value="Breads"/><option value="Combos"/></datalist></div>
+              <div class="field"><label>Price (₹) *</label><input type="number" id="newItemPrice" min="1" placeholder="199" required /></div>
+              <div class="field">
+                <label>Veg / Non-Veg</label>
+                <select id="newItemVeg"><option value="true">🟢 Veg</option><option value="false">🔴 Non-Veg</option></select>
+              </div>
+            </div>
+
+            <div class="field upload-box">
+              <label>📸 Item Photo (Phone/PC se upload karein ya Image URL paste karein)</label>
+              <div class="grid-2">
+                <input type="file" id="newItemFile" accept="image/*" style="padding:7px;font-size:12px;background:#fff;" />
+                <input type="text" id="newItemImgUrl" placeholder="Or paste image link (https://...)" style="background:#fff;" />
+              </div>
+              <img id="newItemPreview" class="preview-img" />
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;cursor:pointer;">
+                <input type="checkbox" id="newItemPop" style="width:16px;height:16px;" /> ★ Mark as Popular
+              </label>
+              <button type="submit" class="btn btn-primary" id="addItemBtn">+ Add Item Live</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+            <h3 style="font-size:15px;font-weight:800;">Live Menu (<span id="menuCount">0</span>)</h3>
+            <input type="text" id="menuSearch" placeholder="Search item..." style="padding:7px 11px;border:1.5px solid var(--border);border-radius:9px;font-size:13px;" />
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Photo</th><th>Item</th><th>Category</th><th>Rate (₹)</th><th>Stock</th><th>Actions</th></tr></thead>
+              <tbody id="menuBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: Cafe Photos (Logo & Banner) + Store Settings -->
+      <section id="tab_branding" style="display:none;">
+        <div class="card">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:4px;">🎨 Cafe Logo, Cover Banner & Store Settings</h3>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:14px;">Photos automatically compress hokar save hoti hain (₹0 storage cost).</p>
+
+          <form id="settingsForm">
+            <div class="grid-2">
+              <div class="field upload-box">
+                <label>🏪 Cafe Logo (Square Photo)</label>
+                <input type="file" id="setLogoFile" accept="image/*" style="padding:7px;font-size:12px;background:#fff;" />
+                <input type="text" id="setLogoUrl" placeholder="Or paste Logo URL..." style="margin-top:6px;background:#fff;" />
+                <div style="display:flex;align-items:center;gap:10px;margin-top:6px;">
+                  <img id="setLogoPrev" class="preview-img" style="width:68px;height:68px;margin-top:0;" />
+                  <button type="button" class="btn btn-red" id="clearLogoBtn" style="padding:5px 9px;font-size:11.5px;display:none;">Remove Logo</button>
+                </div>
+              </div>
+
+              <div class="field upload-box">
+                <label>🖼️ Cafe Cover Banner (Wide Header Photo)</label>
+                <input type="file" id="setBannerFile" accept="image/*" style="padding:7px;font-size:12px;background:#fff;" />
+                <input type="text" id="setBannerUrl" placeholder="Or paste Banner URL..." style="margin-top:6px;background:#fff;" />
+                <div style="display:flex;align-items:center;gap:10px;margin-top:6px;">
+                  <img id="setBannerPrev" class="preview-img" style="width:140px;height:68px;margin-top:0;" />
+                  <button type="button" class="btn btn-red" id="clearBannerBtn" style="padding:5px 9px;font-size:11.5px;display:none;">Remove Banner</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid-2" style="margin-top:12px;">
+              <div class="field"><label>Cafe / Store Name</label><input type="text" id="setStoreName" /></div>
+              <div class="field"><label>Tagline</label><input type="text" id="setTagline" /></div>
+              <div class="field"><label>Address</label><input type="text" id="setAddress" /></div>
+              <div class="field"><label>Store WhatsApp Number (with 91)</label><input type="text" id="setPhone" /></div>
+              <div class="field"><label>UPI ID (for QR & Copy)</label><input type="text" id="setUpi" /></div>
+              <div class="field"><label>Theme Brand Color</label><input type="color" id="setColor" value="#c2410c" style="height:42px;padding:4px;" /></div>
+              <div class="field"><label>Delivery Charge (₹)</label><input type="number" id="setDelFee" min="0" /></div>
+              <div class="field"><label>Free Delivery Above (₹)</label><input type="number" id="setFreeAbove" min="0" /></div>
+              <div class="field">
+                <label>Rider Accept Lock Hold Timer</label>
+                <select id="setLockMin"><option value="2">2 Minutes</option><option value="3">3 Minutes (Recommended)</option><option value="4">4 Minutes</option></select>
+              </div>
+              <div class="field" style="display:flex;flex-direction:column;justify-content:center;gap:8px;">
+                <label style="display:flex;align-items:center;gap:8px;color:var(--ink);font-size:13px;"><input type="checkbox" id="setIsOpen" style="width:17px;height:17px;" /> Store Open for Orders</label>
+                <label style="display:flex;align-items:center;gap:8px;color:var(--ink);font-size:13px;"><input type="checkbox" id="setReqPin" style="width:17px;height:17px;" /> Require 4-Digit Delivery PIN</label>
+                <label style="display:flex;align-items:center;gap:8px;color:var(--ink);font-size:13px;"><input type="checkbox" id="setAllowNonVeg" style="width:17px;height:17px;" /> Show Veg / Non-Veg Filter Bar</label>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary" style="margin-top:8px;">💾 Save Branding & Settings</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 4: Staff & Riders -->
+      <section id="tab_team" style="display:none;">
+        <div class="card">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">➕ Add Staff or Delivery Boy</h3>
+          <form id="addUserForm" class="grid-2">
+            <div class="field"><label>Full Name *</label><input type="text" id="uName" placeholder="e.g. Rahul Verma" required /></div>
+            <div class="field"><label>Phone / WhatsApp *</label><input type="tel" id="uPhone" placeholder="9876543210" required /></div>
+            <div class="field"><label>Role *</label><select id="uRole"><option value="rider">🛵 Delivery Boy</option><option value="staff">🍳 Cafe Staff</option><option value="owner">👑 Co-Owner</option></select></div>
+            <div class="field"><label>Login Email *</label><input type="email" id="uEmail" placeholder="rahul@cafe.in" required /></div>
+            <div class="field"><label>Password (min 6 chars) *</label><input type="text" id="uPass" minlength="6" placeholder="rahul123" required /></div>
+            <div class="field" style="display:flex;align-items:flex-end;"><button type="submit" class="btn btn-primary btn-full" id="createUserBtn">Create Account</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">Team Members</h3>
+          <div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Role</th><th>Email / Phone</th><th>Status</th><th>Action</th></tr></thead><tbody id="teamBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: Rider COD Ledger -->
+      <section id="tab_ledger" style="display:none;">
+        <div class="card">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">💵 Rider COD Cash Settlement</h3>
+          <div class="tbl-wrap"><table><thead><tr><th>Rider</th><th>Delivered</th><th>Pending COD</th><th>Settled</th><th>Action</th></tr></thead><tbody id="ledgerBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- TAB 6: Share Links & QR Generator -->
+      <section id="tab_qr" style="display:none;">
+        <div class="card">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">📱 Cafe Ordering Links & Table QR Code</h3>
+          <div id="linksList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;"></div>
+          <div style="border-top:1px solid var(--border);padding-top:14px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
+            <img id="storeQrImg" style="width:170px;height:170px;border-radius:12px;border:1px solid var(--border);padding:6px;background:#fff;" alt="Store QR" />
+            <div>
+              <div class="field"><label>Optional Table Number (for Table Standee QR)</label><input type="text" id="qrTableNum" placeholder="Blank for Main Menu, or 1, 2, 3..." /></div>
+              <div style="display:flex;gap:8px;">
+                <button type="button" class="btn btn-primary" id="genQrBtn">Generate QR</button>
+                <a id="dlStoreQr" class="btn btn-ghost" target="_blank" download="cafe-menu-qr.png">⬇️ Open / Save QR</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Edit Item Modal (with Photo Change) -->
+  <div class="modal-bg" id="editModal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="font-size:17px;font-weight:800;">✏️ Edit Menu Item</h3>
+        <button class="btn btn-ghost" id="closeEditModal" style="padding:5px 10px;">✕</button>
+      </div>
+      <form id="editItemForm">
+        <input type="hidden" id="editItemId" />
+        <div class="field"><label>Item Name</label><input type="text" id="editItemName" required /></div>
+        <div class="grid-2">
+          <div class="field"><label>Category</label><input type="text" id="editItemCat" required /></div>
+          <div class="field"><label>Price (₹)</label><input type="number" id="editItemPrice" min="1" required /></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Diet</label><select id="editItemVeg"><option value="true">🟢 Veg</option><option value="false">🔴 Non-Veg</option></select></div>
+          <div class="field" style="display:flex;align-items:center;padding-top:18px;">
+            <label style="display:flex;align-items:center;gap:6px;color:var(--ink);font-size:13px;"><input type="checkbox" id="editItemPop" style="width:16px;height:16px;" /> ★ Popular</label>
+          </div>
+        </div>
+        <div class="field upload-box">
+          <label>📸 Change Item Photo</label>
+          <input type="file" id="editItemFile" accept="image/*" style="padding:7px;font-size:12px;background:#fff;" />
+          <input type="text" id="editItemImgUrl" placeholder="Or paste image URL..." style="margin-top:6px;background:#fff;" />
+          <div style="display:flex;align-items:center;gap:10px;margin-top:6px;">
+            <img id="editItemPrev" class="preview-img" style="margin-top:0;max-height:76px;" />
+            <button type="button" class="btn btn-red" id="clearEditImgBtn" style="padding:5px 9px;font-size:11.5px;">Remove Photo</button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">💾 Save Item Changes</button>
+      </form>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      db, auth, firebaseConfig, getStoreId, isSuperAdminEmail, DEFAULT_SETTINGS,
+      compressImageFile, getSubscriptionState, applyThemeColor,
+      formatINR, formatTime, formatDateShort, escapeHtml, showToast
+    } from "./firebase-config.js";
+    import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+    import {
+      collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, writeBatch, serverTimestamp, query, orderBy, limit
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+    const STORE_ID = getStoreId();
+    document.getElementById("loginStoreLbl").textContent = `Store: ${STORE_ID}`;
+
+    let orders = [], menu = [], users = [], settings = { ...DEFAULT_SETTINGS }, unsubs = [];
+    let newItemPhotoData = "", editItemPhotoData = "", setLogoData = "", setBannerData = "";
+
+    document.getElementById("loginForm").onsubmit = async (e) => {
+      e.preventDefault(); document.getElementById("loginErr").textContent = "";
+      try { await signInWithEmailAndPassword(auth, document.getElementById("emailInput").value.trim(), document.getElementById("passInput").value); }
+      catch (err) { document.getElementById("loginErr").textContent = "Login failed: " + err.message; }
+    };
+    document.getElementById("logoutBtn").onclick = () => signOut(auth);
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+        btn.classList.add("active");
+        ["overview", "menu", "branding", "team", "ledger", "qr"].forEach(t => {
+          document.getElementById("tab_" + t).style.display = t === btn.dataset.tab ? "block" : "none";
+        });
+      };
+    });
+
+    // Image Upload Compressors
+    document.getElementById("newItemFile").onchange = async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      try {
+        newItemPhotoData = await compressImageFile(f, { maxWidth: 420, maxHeight: 420, quality: 0.74 });
+        const img = document.getElementById("newItemPreview");
+        img.src = newItemPhotoData; img.style.display = "block";
+        showToast(`Item photo ready (${Math.round(newItemPhotoData.length/1024)} KB)`, "success");
+      } catch (err) { showToast(err.message, "error"); }
+    };
+    document.getElementById("editItemFile").onchange = async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      try {
+        editItemPhotoData = await compressImageFile(f, { maxWidth: 420, maxHeight: 420, quality: 0.74 });
+        const img = document.getElementById("editItemPrev");
+        img.src = editItemPhotoData; img.style.display = "block";
+        document.getElementById("editItemImgUrl").value = "";
+        showToast(`Photo compressed (${Math.round(editItemPhotoData.length/1024)} KB)`, "success");
+      } catch (err) { showToast(err.message, "error"); }
+    };
+    document.getElementById("setLogoFile").onchange = async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      try {
+        setLogoData = await compressImageFile(f, { maxWidth: 300, maxHeight: 300, quality: 0.8 });
+        document.getElementById("setLogoPrev").src = setLogoData;
+        document.getElementById("setLogoPrev").style.display = "block";
+        document.getElementById("clearLogoBtn").style.display = "inline-flex";
+        document.getElementById("setLogoUrl").value = "";
+        showToast(`Logo ready (${Math.round(setLogoData.length/1024)} KB) — Save dabayein`, "success");
+      } catch (err) { showToast(err.message, "error"); }
+    };
+    document.getElementById("setBannerFile").onchange = async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      try {
+        setBannerData = await compressImageFile(f, { maxWidth: 960, maxHeight: 420, quality: 0.72 });
+        document.getElementById("setBannerPrev").src = setBannerData;
+        document.getElementById("setBannerPrev").style.display = "block";
+        document.getElementById("clearBannerBtn").style.display = "inline-flex";
+        document.getElementById("setBannerUrl").value = "";
+        showToast(`Banner ready (${Math.round(setBannerData.length/1024)} KB) — Save dabayein`, "success");
+      } catch (err) { showToast(err.message, "error"); }
+    };
+    document.getElementById("clearLogoBtn").onclick = () => {
+      setLogoData = "__CLEAR__"; document.getElementById("setLogoUrl").value = "";
+      document.getElementById("setLogoPrev").style.display = "none"; document.getElementById("clearLogoBtn").style.display = "none";
+    };
+    document.getElementById("clearBannerBtn").onclick = () => {
+      setBannerData = "__CLEAR__"; document.getElementById("setBannerUrl").value = "";
+      document.getElementById("setBannerPrev").style.display = "none"; document.getElementById("clearBannerBtn").style.display = "none";
+    };
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        unsubs.forEach(u => u()); unsubs = [];
+        document.getElementById("loginView").style.display = "flex";
+        document.getElementById("appView").style.display = "none";
+        return;
+      }
+      const isSA = isSuperAdminEmail(user.email);
+      const profSnap = await getDoc(doc(db, "stores", STORE_ID, "users", user.uid));
+      if (!isSA && (!profSnap.exists() || profSnap.data().role !== "owner" || profSnap.data().active === false)) {
+        await signOut(auth);
+        document.getElementById("loginErr").textContent = "Access denied: Sirf is cafe ke Owner ya Kreon Super Admin login kar sakte hain.";
+        return;
+      }
+      document.getElementById("ownerEmailLbl").textContent = `${user.email} · Store: ${STORE_ID}`;
+      document.getElementById("loginView").style.display = "none";
+      document.getElementById("appView").style.display = "block";
+      startListeners();
+      renderShareLinks();
+    });
+
+    function startListeners() {
+      unsubs.forEach(u => u()); unsubs = [];
+
+      unsubs.push(onSnapshot(doc(db, "stores", STORE_ID), (s) => {
+        const banner = document.getElementById("subBanner");
+        if (!s.exists()) { banner.style.display = "none"; return; }
+        const sub = getSubscriptionState(s.data());
+        if (!sub.active) {
+          banner.className = "sub-banner sub-err";
+          banner.style.display = "block";
+          banner.textContent = `⚠️ ${sub.label} — Customer ordering paused hai. Renew karne ke liye Kreon Support se contact karein.`;
+        } else if (sub.state === "expiring_soon") {
+          banner.className = "sub-banner sub-warn";
+          banner.style.display = "block";
+          banner.textContent = `⏳ Reminder: Aapka subscription ${sub.daysLeft} din me expire hone wala hai. Kreon se renew karwa lein.`;
+        } else {
+          banner.style.display = "none";
+        }
+      }));
+
+      unsubs.push(onSnapshot(doc(db, "stores", STORE_ID, "settings", "config"), (s) => {
+        if (s.exists()) settings = { ...DEFAULT_SETTINGS, ...s.data() };
+        if (settings.themeColor) applyThemeColor(settings.themeColor);
+        document.getElementById("headerTitle").textContent = `👑 ${settings.storeName} — Admin`;
+        document.title = `Admin · ${settings.storeName}`;
+        fillSettingsForm();
+      }));
+
+      unsubs.push(onSnapshot(collection(db, "stores", STORE_ID, "menu"), (s) => {
+        menu = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.sortOrder || 999) - (b.sortOrder || 999) || (a.name || "").localeCompare(b.name || ""));
+        renderMenu();
+      }));
+
+      unsubs.push(onSnapshot(collection(db, "stores", STORE_ID, "users"), (s) => {
+        users = s.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderTeam(); renderLedger();
+      }));
+
+      unsubs.push(onSnapshot(query(collection(db, "stores", STORE_ID, "orders"), orderBy("createdAtMs", "desc"), limit(150)), (s) => {
+        orders = s.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderOverview(); renderLedger();
+      }));
+    }
+
+    function renderOverview() {
+      const done = orders.filter(o => o.status === "completed");
+      const rev = done.reduce((s, o) => s + Number(o.total || 0), 0);
+      const cod = done.filter(o => o.paymentMode === "COD").reduce((s, o) => s + Number(o.total || 0), 0);
+      const upi = done.filter(o => o.paymentMode === "UPI").reduce((s, o) => s + Number(o.total || 0), 0);
+      document.getElementById("kpiRev").textContent = formatINR(rev);
+      document.getElementById("kpiOrders").textContent = orders.length;
+      document.getElementById("kpiSplit").textContent = `${formatINR(cod)} / ${formatINR(upi)}`;
+      document.getElementById("kpiPin").textContent = done.filter(o => o.verificationMethod === "pin").length;
+
+      document.getElementById("auditBody").innerHTML = orders.slice(0, 50).map(o => `
+        <tr>
+          <td><strong>${escapeHtml(o.orderNumber)}</strong><div style="font-size:11px;color:var(--muted);">${formatDateShort(o.createdAtMs)} ${formatTime(o.createdAtMs)}</div></td>
+          <td>${escapeHtml(o.customerName)}<div style="font-size:11px;color:var(--muted);">${escapeHtml(o.customerPhone)}</div></td>
+          <td>${o.orderType.toUpperCase()} · ${o.paymentMode}</td>
+          <td><strong>${formatINR(o.total)}</strong></td>
+          <td><span class="badge ${o.status === "completed" ? "b-green" : o.status === "rejected" ? "b-red" : "b-orange"}">${escapeHtml(o.status)}</span></td>
+          <td>${o.lockedByRiderName ? `🛵 ${escapeHtml(o.lockedByRiderName)}<br/>` : ""}<span style="font-size:11.5px;color:var(--muted);">${o.verificationMethod === "pin" ? "✅ PIN Verified" : o.verificationMethod === "staff_override" ? `🛡️ Override` : o.status}</span></td>
+        </tr>`).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--muted);">No orders yet.</td></tr>`;
+    }
+
+    function renderMenu() {
+      const q = document.getElementById("menuSearch").value.trim().toLowerCase();
+      const list = menu.filter(i => !q || (i.name || "").toLowerCase().includes(q) || (i.category || "").toLowerCase().includes(q));
+      document.getElementById("menuCount").textContent = menu.length;
+
+      document.getElementById("menuBody").innerHTML = list.map(i => `
+        <tr>
+          <td>${i.imageUrl ? `<img src="${escapeHtml(i.imageUrl)}" class="thumb-sm" />` : `<div class="thumb-sm" style="display:flex;align-items:center;justify-content:center;font-size:16px;">🍽️</div>`}</td>
+          <td><strong>${escapeHtml(i.name)}</strong> ${i.popular ? '<span class="badge b-orange">★</span>' : ''}<div style="font-size:11px;color:var(--muted);">${i.veg === false ? "🔴 Non-Veg" : "🟢 Veg"}</div></td>
+          <td>${escapeHtml(i.category)}</td>
+          <td>
+            <div style="display:flex;gap:5px;align-items:center;">
+              <input type="number" value="${i.price}" id="pr_${i.id}" style="width:74px;padding:5px 7px;border:1px solid var(--border);border-radius:7px;font-weight:700;" />
+              <button class="btn btn-ghost" data-save-pr="${i.id}" style="padding:5px 8px;font-size:11.5px;">Save</button>
+            </div>
+          </td>
+          <td><button class="btn ${i.inStock !== false ? "btn-green" : "btn-red"}" data-stock="${i.id}" style="padding:5px 9px;font-size:11.5px;">${i.inStock !== false ? "In Stock" : "Sold Out"}</button></td>
+          <td>
+            <div style="display:flex;gap:5px;">
+              <button class="btn btn-ghost" data-edit="${i.id}" style="padding:5px 9px;font-size:11.5px;">✏️ Edit</button>
+              <button class="btn btn-red" data-del="${i.id}" style="padding:5px 9px;font-size:11.5px;">🗑️</button>
+            </div>
+          </td>
+        </tr>`).join("");
+
+      document.querySelectorAll("[data-save-pr]").forEach(b => b.onclick = async () => {
+        const v = Number(document.getElementById("pr_" + b.dataset.savePr).value);
+        if (v > 0) { await updateDoc(doc(db, "stores", STORE_ID, "menu", b.dataset.savePr), { price: v }); showToast("Rate updated!", "success"); }
+      });
+      document.querySelectorAll("[data-stock]").forEach(b => b.onclick = async () => {
+        const it = menu.find(x => x.id === b.dataset.stock);
+        await updateDoc(doc(db, "stores", STORE_ID, "menu", it.id), { inStock: it.inStock === false });
+      });
+      document.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+        if (confirm("Delete this item?")) await deleteDoc(doc(db, "stores", STORE_ID, "menu", b.dataset.del));
+      });
+      document.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => openEditModal(b.dataset.edit));
+    }
+    document.getElementById("menuSearch").oninput = renderMenu;
+
+    document.getElementById("addItemForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const imageUrl = newItemPhotoData || document.getElementById("newItemImgUrl").value.trim();
+      await addDoc(collection(db, "stores", STORE_ID, "menu"), {
+        name: document.getElementById("newItemName").value.trim(),
+        category: document.getElementById("newItemCat").value.trim(),
+        price: Number(document.getElementById("newItemPrice").value),
+        veg: document.getElementById("newItemVeg").value === "true",
+        popular: document.getElementById("newItemPop").checked,
+        imageUrl, inStock: true, sortOrder: menu.length + 1
+      });
+      e.target.reset(); newItemPhotoData = "";
+      document.getElementById("newItemPreview").style.display = "none";
+      showToast("Item added with photo!", "success");
+    };
+
+    // Edit Item Modal
+    const editModal = document.getElementById("editModal");
+    document.getElementById("closeEditModal").onclick = () => editModal.classList.remove("open");
+    function openEditModal(id) {
+      const it = menu.find(x => x.id === id); if (!it) return;
+      editItemPhotoData = "";
+      document.getElementById("editItemId").value = it.id;
+      document.getElementById("editItemName").value = it.name || "";
+      document.getElementById("editItemCat").value = it.category || "";
+      document.getElementById("editItemPrice").value = it.price || 0;
+      document.getElementById("editItemVeg").value = it.veg === false ? "false" : "true";
+      document.getElementById("editItemPop").checked = !!it.popular;
+      document.getElementById("editItemFile").value = "";
+      document.getElementById("editItemImgUrl").value = (it.imageUrl && !it.imageUrl.startsWith("data:")) ? it.imageUrl : "";
+      const prev = document.getElementById("editItemPrev");
+      if (it.imageUrl) { prev.src = it.imageUrl; prev.style.display = "block"; } else { prev.style.display = "none"; }
+      editModal.classList.add("open");
+    }
+    document.getElementById("clearEditImgBtn").onclick = () => {
+      editItemPhotoData = "__CLEAR__"; document.getElementById("editItemImgUrl").value = "";
+      document.getElementById("editItemPrev").style.display = "none";
+    };
+    document.getElementById("editItemForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("editItemId").value;
+      const it = menu.find(x => x.id === id);
+      let finalImg = it?.imageUrl || "";
+      if (editItemPhotoData === "__CLEAR__") finalImg = "";
+      else if (editItemPhotoData) finalImg = editItemPhotoData;
+      else if (document.getElementById("editItemImgUrl").value.trim()) finalImg = document.getElementById("editItemImgUrl").value.trim();
+
+      await updateDoc(doc(db, "stores", STORE_ID, "menu", id), {
+        name: document.getElementById("editItemName").value.trim(),
+        category: document.getElementById("editItemCat").value.trim(),
+        price: Number(document.getElementById("editItemPrice").value),
+        veg: document.getElementById("editItemVeg").value === "true",
+        popular: document.getElementById("editItemPop").checked,
+        imageUrl: finalImg
+      });
+      editModal.classList.remove("open");
+      showToast("Item updated!", "success");
+    };
+
+    function fillSettingsForm() {
+      setLogoData = ""; setBannerData = "";
+      document.getElementById("setStoreName").value = settings.storeName || "";
+      document.getElementById("setTagline").value = settings.tagline || "";
+      document.getElementById("setAddress").value = settings.address || "";
+      document.getElementById("setPhone").value = settings.phone || "";
+      document.getElementById("setUpi").value = settings.upiId || "";
+      document.getElementById("setColor").value = settings.themeColor || "#c2410c";
+      document.getElementById("setDelFee").value = settings.deliveryFee ?? 20;
+      document.getElementById("setFreeAbove").value = settings.freeDeliveryAbove ?? 299;
+      document.getElementById("setLockMin").value = String(settings.riderLockMinutes || 3);
+      document.getElementById("setIsOpen").checked = settings.isOpen !== false;
+      document.getElementById("setReqPin").checked = settings.requireDeliveryPin !== false;
+      document.getElementById("setAllowNonVeg").checked = !!settings.allowNonVegFilter;
+      document.getElementById("setLogoUrl").value = (settings.logoUrl && !settings.logoUrl.startsWith("data:")) ? settings.logoUrl : "";
+      document.getElementById("setBannerUrl").value = (settings.bannerUrl && !settings.bannerUrl.startsWith("data:")) ? settings.bannerUrl : "";
+
+      const lp = document.getElementById("setLogoPrev");
+      if (settings.logoUrl) { lp.src = settings.logoUrl; lp.style.display = "block"; document.getElementById("clearLogoBtn").style.display = "inline-flex"; }
+      else { lp.style.display = "none"; document.getElementById("clearLogoBtn").style.display = "none"; }
+
+      const bp = document.getElementById("setBannerPrev");
+      if (settings.bannerUrl) { bp.src = settings.bannerUrl; bp.style.display = "block"; document.getElementById("clearBannerBtn").style.display = "inline-flex"; }
+      else { bp.style.display = "none"; document.getElementById("clearBannerBtn").style.display = "none"; }
+    }
+
+    document.getElementById("settingsForm").onsubmit = async (e) => {
+      e.preventDefault();
+      let logoUrl = settings.logoUrl || "";
+      if (setLogoData === "__CLEAR__") logoUrl = "";
+      else if (setLogoData) logoUrl = setLogoData;
+      else if (document.getElementById("setLogoUrl").value.trim()) logoUrl = document.getElementById("setLogoUrl").value.trim();
+
+      let bannerUrl = settings.bannerUrl || "";
+      if (setBannerData === "__CLEAR__") bannerUrl = "";
+      else if (setBannerData) bannerUrl = setBannerData;
+      else if (document.getElementById("setBannerUrl").value.trim()) bannerUrl = document.getElementById("setBannerUrl").value.trim();
+
+      await setDoc(doc(db, "stores", STORE_ID, "settings", "config"), {
+        storeName: document.getElementById("setStoreName").value.trim(),
+        tagline: document.getElementById("setTagline").value.trim(),
+        address: document.getElementById("setAddress").value.trim(),
+        phone: document.getElementById("setPhone").value.trim(),
+        upiId: document.getElementById("setUpi").value.trim(),
+        themeColor: document.getElementById("setColor").value || "#c2410c",
+        logoUrl, bannerUrl,
+        deliveryFee: Number(document.getElementById("setDelFee").value || 0),
+        freeDeliveryAbove: Number(document.getElementById("setFreeAbove").value || 0),
+        riderLockMinutes: Number(document.getElementById("setLockMin").value || 3),
+        isOpen: document.getElementById("setIsOpen").checked,
+        requireDeliveryPin: document.getElementById("setReqPin").checked,
+        allowNonVegFilter: document.getElementById("setAllowNonVeg").checked
+      }, { merge: true });
+      showToast("Cafe photos & settings saved live!", "success");
+    };
+
+    // Add Staff / Rider
+    document.getElementById("addUserForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("createUserBtn");
+      btn.disabled = true; btn.textContent = "Creating...";
+      let secApp = null;
+      try {
+        secApp = initializeApp(firebaseConfig, "StaffCreator_" + Date.now());
+        const secAuth = getAuth(secApp);
+        const email = document.getElementById("uEmail").value.trim();
+        const cred = await createUserWithEmailAndPassword(secAuth, email, document.getElementById("uPass").value);
+        await signOut(secAuth);
+        await setDoc(doc(db, "stores", STORE_ID, "users", cred.user.uid), {
+          name: document.getElementById("uName").value.trim(),
+          phone: document.getElementById("uPhone").value.trim(),
+          role: document.getElementById("uRole").value,
+          email, active: true, online: true, createdAt: serverTimestamp()
+        });
+        e.target.reset(); showToast("Account created!", "success");
+      } catch (err) { showToast("Error: " + err.message, "error"); }
+      finally { if (secApp) await deleteApp(secApp).catch(() => {}); btn.disabled = false; btn.textContent = "Create Account"; }
+    };
+
+    function renderTeam() {
+      document.getElementById("teamBody").innerHTML = users.map(u => `
+        <tr>
+          <td><strong>${escapeHtml(u.name)}</strong></td>
+          <td><span class="badge ${u.role === "owner" ? "b-orange" : u.role === "staff" ? "b-blue" : "b-green"}">${escapeHtml(u.role.toUpperCase())}</span></td>
+          <td>${escapeHtml(u.email)}<div style="font-size:11.5px;color:var(--muted);">${escapeHtml(u.phone || "")}</div></td>
+          <td>${u.active === false ? '<span class="badge b-red">Disabled</span>' : '<span class="badge b-green">Active</span>'}</td>
+          <td>${u.role !== "owner" ? `<button class="btn ${u.active === false ? "btn-green" : "btn-red"}" data-tu="${u.id}" style="padding:5px 9px;font-size:11.5px;">${u.active === false ? "Enable" : "Disable"}</button>` : "—"}</td>
+        </tr>`).join("");
+      document.querySelectorAll("[data-tu]").forEach(b => b.onclick = () => {
+        const u = users.find(x => x.id === b.dataset.tu);
+        updateDoc(doc(db, "stores", STORE_ID, "users", u.id), { active: u.active === false });
+      });
+    }
+
+    function renderLedger() {
+      const riders = users.filter(u => u.role === "rider");
+      document.getElementById("ledgerBody").innerHTML = riders.map(r => {
+        const del = orders.filter(o => o.status === "completed" && o.lockedByRiderId === r.id);
+        const pend = del.filter(o => o.paymentMode === "COD" && !o.codSettled);
+        const pAmt = pend.reduce((s, o) => s + Number(o.total || 0), 0);
+        const sAmt = del.filter(o => o.paymentMode === "COD" && o.codSettled).reduce((s, o) => s + Number(o.total || 0), 0);
+        return `<tr>
+          <td><strong>🛵 ${escapeHtml(r.name)}</strong></td><td>${del.length}</td>
+          <td><strong style="color:${pAmt > 0 ? "var(--primary)" : "var(--green)"};">${formatINR(pAmt)}</strong></td>
+          <td>${formatINR(sAmt)}</td>
+          <td>${pAmt > 0 ? `<button class="btn btn-green" data-settle="${r.id}" style="padding:5px 10px;font-size:12px;">✅ Mark Settled</button>` : "All Clear"}</td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--muted);">No riders yet.</td></tr>`;
+      document.querySelectorAll("[data-settle]").forEach(b => b.onclick = async () => {
+        const pend = orders.filter(o => o.status === "completed" && o.lockedByRiderId === b.dataset.settle && o.paymentMode === "COD" && !o.codSettled);
+        if (!pend.length || !confirm(`Settle ${pend.length} COD orders?`)) return;
+        const batch = writeBatch(db);
+        pend.forEach(o => batch.update(doc(db, "stores", STORE_ID, "orders", o.id), { codSettled: true, settledAt: serverTimestamp() }));
+        await batch.commit(); showToast("COD Settled!", "success");
+      });
+    }
+
+    function renderShareLinks() {
+      const base = window.location.origin + window.location.pathname.replace(/admin\.html$/i, "");
+      const links = [
+        ["🍽️ Customer Menu Link", `${base}index.html?store=${STORE_ID}`],
+        ["🍳 Staff Kitchen Panel", `${base}staff.html?store=${STORE_ID}`],
+        ["🛵 Delivery Boy Panel", `${base}rider.html?store=${STORE_ID}`]
+      ];
+      document.getElementById("linksList").innerHTML = links.map(([lbl, url]) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#faf6f2;padding:9px 12px;border-radius:10px;flex-wrap:wrap;">
+          <div style="min-width:0;flex:1;"><div style="font-size:12px;font-weight:800;">${lbl}</div><div style="font-size:11.5px;color:var(--muted);word-break:break-all;">${url}</div></div>
+          <button class="btn btn-ghost" data-cp="${escapeHtml(url)}" style="padding:6px 10px;font-size:12px;">📋 Copy</button>
+        </div>`).join("");
+      document.querySelectorAll("[data-cp]").forEach(b => b.onclick = async () => {
+        await navigator.clipboard.writeText(b.dataset.cp); showToast("Link copied!", "success");
+      });
+      updateQrPreview();
+    }
+
+    function updateQrPreview() {
+      const base = window.location.origin + window.location.pathname.replace(/admin\.html$/i, "");
+      const tbl = document.getElementById("qrTableNum").value.trim();
+      const target = `${base}index.html?store=${STORE_ID}${tbl ? "&table=" + encodeURIComponent(tbl) : ""}`;
+      const qr = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(target)}`;
+      document.getElementById("storeQrImg").src = qr;
+      document.getElementById("dlStoreQr").href = qr;
+    }
+    document.getElementById("genQrBtn").onclick = updateQrPreview;
+
+    document.getElementById("exportCsvBtn").onclick = () => {
+      const headers = ["OrderNumber", "Date", "Customer", "Phone", "Type", "Payment", "Total", "Status", "Rider", "Verification", "CODSettled"];
+      const rows = orders.map(o => [o.orderNumber, o.createdAtMs ? new Date(o.createdAtMs).toLocaleString("en-IN") : "", o.customerName, o.customerPhone, o.orderType, o.paymentMode, o.total, o.status, o.lockedByRiderName || "", o.verificationMethod || "", o.codSettled ? "Yes" : "No"].map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
+      const blob = new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${STORE_ID}-orders-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+    };
+  </script>
+</body>
+</html>
