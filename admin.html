@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Owner Admin Panel — Order Desk</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
+  <style>
+    :root { --bg: #f6f4f1; --primary: #c2410c; --primary-dark: #9a3412; --ink: #1c1510; --muted: #6b5d55; --border: #e7ddd6; --green: #15803d; --blue: #1d4ed8; --red: #b91c1c; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body { background: var(--bg); color: var(--ink); min-height: 100vh; padding-bottom: 40px; }
+
+    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 18px; }
+    .login-card { background: #fff; width: 100%; max-width: 410px; border-radius: 22px; padding: 26px 22px; border: 1px solid var(--border); box-shadow: 0 12px 32px rgba(0,0,0,.08); }
+    header { background: linear-gradient(135deg, #1f140e, var(--primary-dark)); color: #fff; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; position: sticky; top: 0; z-index: 30; }
+    .sub-banner { padding: 10px 16px; font-size: 13px; font-weight: 700; text-align: center; display: none; }
+    .sub-warn { background: #fef3c7; color: #92400e; border-bottom: 1px solid #f59e0b; }
+    .sub-err { background: #fee2e2; color: #991b1b; border-bottom: 1px solid #ef4444; }
+
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 16px; }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 16px; padding-bottom: 2px; }
+    .tab { padding: 9px 15px; border-radius: 999px; background: #fff; border: 1.5px solid var(--border); font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .kpi-lbl { font-size: 11.5px; color: var(--muted); font-weight: 700; }
+    .kpi-val { font-size: 22px; font-weight: 800; margin-top: 3px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 720px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select { width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 13.5px; outline: none; background: #fff; }
+    .field input:focus, .field select:focus { border-color: var(--primary); }
+
+    .btn { padding: 9px 14px; border-radius: 10px; border: none; font-weight: 700; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-blue { background: #dbeafe; color: var(--blue); }
+    .btn-red { background: #fee2e2; color: var(--red); }
+    .btn-ghost { background: #f3ece7; color: var(--ink); }
+    .btn-full { width: 100%; padding: 12px; }
+    .btn-sm { padding: 5px 9px; font-size: 11.5px; }
+
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 14px; background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 10px 14px; }
+    .pill-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .pill { padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--border); background: #faf6f2; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .cat-bar { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #f0e8e1; }
+    .cat-chip { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border); background: #faf6f2; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .cat-chip.off { background: #fee2e2; color: var(--red); border-color: #fecaca; }
+    .cat-chip.on { background: #dcfce7; color: var(--green); border-color: #bbf7d0; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #f0e8e1; vertical-align: middle; }
+    th { font-size: 11.5px; text-transform: uppercase; color: var(--muted); }
+    .tbl-wrap { overflow-x: auto; }
+    .badge { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; display: inline-block; }
+    .b-green { background: #dcfce7; color: #15803d; }
+    .b-orange { background: #ffedd5; color: #9a3412; }
+    .b-red { background: #fee2e2; color: #b91c1c; }
+    .b-blue { background: #dbeafe; color: #1d4ed8; }
+
+    .thumb-sm { width: 46px; height: 42px; border-radius: 9px; object-fit: cover; border: 1px solid var(--border); background: #faf4ef; }
+    .upload-box { border: 1.5px dashed var(--border); border-radius: 12px; padding: 10px; background: #fdfaf7; }
+    .preview-img { max-height: 90px; border-radius: 10px; border: 1px solid var(--border); margin-top: 8px; display: none; object-fit: cover; }
+
+    .dirty-note { display: none; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; padding: 8px 12px; border-radius: 10px; font-size: 12px; font-weight: 700; margin-bottom: 12px; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 100; display: none; align-items: center; justify-content: center; padding: 16px; }
+    .modal-bg.open { display: flex; }
+    .modal { background: #fff; width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto; border-radius: 20px; padding: 20px; }
+    .detail-box { background: #faf6f2; border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; font-size: 13px; }
+    .detail-row { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; }
+  </style>
+</head>
+<body>
+  <div id="loginView" class="login-wrap">
+    <div class="login-card">
+      <div style="font-size:12px;font-weight:800;color:var(--primary);text-transform:uppercase;" id="loginStoreLbl">Order Desk</div>
+      <h2 style="font-size:22px;font-weight:800;margin:4px 0 6px;">👑 Owner Admin Login</h2>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:18px;">Apne cafe ka menu, photos, rates, payments, staff aur riders manage karein.</p>
+      <form id="loginForm">
+        <div class="field"><label>Owner Email</label><input type="email" id="emailInput" placeholder="owner@cafe.in" required /></div>
+        <div class="field"><label>Password</label><input type="password" id="passInput" placeholder="••••••••" required /></div>
+        <button type="submit" class="btn btn-primary btn-full" id="loginSubmitBtn">Login to Admin Panel</button>
+      </form>
+      <div id="loginErr" style="color:var(--red);font-size:12.5px;font-weight:600;margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <div id="appView" style="display:none;">
+    <header>
+      <div>
+        <div style="font-weight:800;font-size:16px;" id="headerTitle">👑 Owner Admin Panel</div>
+        <div style="font-size:11.5px;color:#fed7aa;" id="ownerEmailLbl"></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn btn-ghost" id="exportCsvBtn" style="padding:7px 12px;font-size:12px;">📥 Export CSV</button>
+        <button class="btn btn-red" id="logoutBtn" style="padding:7px 12px;font-size:12px;">Logout</button>
+      </div>
+    </header>
+    <div id="subBanner" class="sub-banner"></div>
+
+    <div class="wrap">
+      <div class="tabs">
+        <button class="tab active" data-tab="overview">📊 Sales & Audit</button>
+        <button class="tab" data-tab="menu">🍽️ Menu & Item Photos</button>
+        <button class="tab" data-tab="branding">🎨 Cafe Photos & Settings</button>
+        <button class="tab" data-tab="team">👥 Staff & Riders</button>
+        <button class="tab" data-tab="ledger">💵 Rider COD</button>
+        <button class="tab" data-tab="qr">📱 Links & QR</button>
+        <button class="tab" data-tab="logs">📜 Audit Logs</button>
+      </div>
+
+      <!-- TAB 1: Overview -->
+      <section id="tab_overview">
+        <div class="filter-bar">
+          <div class="pill-group" id="dateRangePills">
+            <button type="button" class="pill active" data-range="today">Today</button>
+            <button type="button" class="pill" data-range="7d">Last 7 Days</button>
+            <button type="button" class="pill" data-range="30d">Last 30 Days</button>
+            <button type="button" class="pill" data-range="all">All Time</button>
+            <button type="button" class="pill" data-range="custom">Custom</button>
+          </div>
+          <div id="customDateWrap" style="display:none;gap:6px;align-items:center;flex-wrap:wrap;">
+            <input type="date" id="dateFrom" style="padding:6px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:12px;" />
+            <span style="font-size:12px;color:var(--muted);">to</span>
+            <input type="date" id="dateTo" style="padding:6px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:12px;" />
+            <button type="button" class="btn btn-primary btn-sm" id="applyCustomDate">Apply</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-lbl">Completed Sales</div><div class="kpi-val" id="kpiRev">₹0</div></div>
+          <div class="kpi"><div class="kpi-lbl">Total Orders</div><div class="kpi-val" id="kpiOrders">0</div></div>
+          <div class="kpi"><div class="kpi-lbl">COD / UPI</div><div class="kpi-val" style="font-size:16px;" id="kpiSplit">₹0 / ₹0</div></div>
+          <div class="kpi"><div class="kpi-lbl">PIN Verified</div><div class="kpi-val" style="color:var(--green);" id="kpiPin">0</div></div>
+          <div class="kpi"><div class="kpi-lbl">UPI Pending Verify</div><div class="kpi-val" style="color:#d97706;" id="kpiUpiPend">0</div></div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <h3 style="font-size:15px;font-weight:800;">Orders & Verification Audit (<span id="auditCount">0</span>)</h3>
+            <input type="text" id="orderSearch" placeholder="Search order #, customer, phone..." style="padding:7px 11px;border:1.5px solid var(--border);border-radius:9px;font-size:12.5px;" />
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Order</th><th>Customer</th><th>Type / Pay</th><th>Total</th><th>Status</th><th>Rider / Verification</th><th>Details</th></tr></thead>
+              <tbody id="auditBody"></tbody>
+            </table>
+          </div>
+          <div id="auditMoreWrap" style="display:none;text-align:center;margin-top:12px;">
+            <button type="button" class="btn btn-ghost btn-sm" id="auditLoadMoreBtn">Load More Orders</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: Menu & Item Photos -->
+      <section id="tab_menu" style="display:none;">
+        <div class="card">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:12px;">➕ Add New Menu Item (with Photo Upload)</h3>
+          <form id="addItemForm">
+            <div class="grid-2">
+              <div class="field"><label>Item Name *</label><input type="text" id="newItemName" placeholder="e.g. Paneer Tikka Pizza" required /></div>
+              <div class="field"><label>Category *</label><input type="text" id="newItemCat" placeholder="e.g. Cakes, Pizza, Burgers, Drinks" list="catSuggestions" required /><datalist id="catSuggestions"><option value="Cakes"/><option value="Pizza"/><option value="Burgers & Sandwich"/><option value="Fast Food"/><option value="Shakes & Drinks"/><option value="Main Course"/><option value="Breads"/><option value="Combos"/></datalist></div>
+              <div class="field"><label>Price (₹) *</label><input type="number" id="newItemPrice" min="1" placeholder="199" required /></div>
+              <div class="field">
+                <label>Veg / Non-Veg</label>
+                <select id="newItemVeg"><option value="true">🟢 Veg</option><option value="false">🔴 Non-Veg</option></select>
+              </div>
+            </div>
+
+            <div class="field upload-box">
+              <label>📸 Item Photo (Phone/PC se upload karein ya Image URL paste karein)</label>
+              <div class="grid-2">
+                <input type="file" id="newItemFile" accept="image/*" style="padding:7px;font-size:12px;background:#fff;" />
+                <input type="text" id="newItemImgUrl" placeholder="Or paste image link (https://...)" style="background:#fff;" />
+              </div>
+              <img id="newItemPreview" class="preview-img" alt="Item preview" />
+            </div>
+
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;cursor:pointer;">
+                <input type="checkbox" id="newItemPop" style="width:16px;height:16px;" /> ★ Mark as Popular
+              </label>
+              <button type="submit" class="btn btn-primary" id="addItemBtn">+ Add Item Live</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+            <h3 style="font-size:15px;font-weight:800;">Live Menu (<span id="menuCount">0</span>)</h3>
+            <input type="text" id="menuSearch" placeholder="Search item or category..." style="padding:7px 11px;border:1.5px solid var(--border);border-radius:9px;font-size:13px;" />
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;font-weight:700;">Quick Category Stock Toggle (click to ON/OFF entire category):</div>
+          <div id="categoryToggleBar" class="cat-bar"></div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Order</th><th>Photo</th><th>Item</th><th>Category</th><th>Rate (₹)</th><th>Stock</th><th>Actions</th></tr></thead>
+              <tbody id="menuBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: Cafe Photos & Settings -->
+      <section id="tab_branding" style="display:none;">
+        <div class="card">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:4px;">🎨 Cafe Logo, Cover Banner & Store Settings</h3>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:14px;">Photos automatically compress hokar save hoti hain (₹0 storage cost).</p>
+
+          <div id="settingsDirtyBanner" class="dirty-note">
+            <span>⚠️ Aapke paas unsaved changes hain. Save dabana na bhoolein.</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="reloadSettingsBtn">↻ Reset to Live</button>
+          </div>
+
+          <form id="settingsForm">
+            <div class="grid-2">
+              <div class="field upload-box">
+                <label>🏪 Cafe Logo (Square Photo)</label>
+                <input type="file" id="setLogoFile" accept="image/*" style="padding:7px;font-size:12px;background:#fff;" />
+                <input type="text" id="setLogoUrl" placeholder="Or paste Logo URL..." style="margin-top:6px;background:#fff;" />
+                <div style="display:flex;align-items:center;gap:10px;margin-top:6px;">
+                  <img id="setLogoPrev" class="preview-img" style="width:68px;height:68px;margin-top:0;" alt="Logo preview" />
+                  <button type="button" class="btn btn-red btn-sm" id="clearLogoBtn" style="display:none;">Remove Logo</button>
+                </div>
+              </div>
+
+              <div class="field upload-box">
+                <label>🖼️ Cafe Cover Banner (Wide Header Photo)</label>
+                <input type="file" id="setBannerFile" accept="image/*" style="padding:7px;font-size:12px;background:#fff;" />
+                <input type="text" id="setBannerUrl" placeholder="Or paste Banner URL..." style="margin-top:6px;background:#fff;" />
+                <div style="display:flex;align-items:center;gap:10px;margin-top:6px;">
+                  <img id="setBannerPrev" class="preview-img" style="width:140px;height:68px;margin-top:0;" alt="Banner preview" />
+                  <button type="button" class="btn btn-red btn-sm" id="clearBannerBtn" style="display:none;">Remove Banner</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid-2" style="margin-top:12px;">
+              <div class="field"><label>Cafe / Store Name</label><input type="text" id="setStoreName" required /></div>
+              <div class="field"><label>Tagline</label><input type="text" id="setTagline" /></div>
+              <div class="field"><label>Address</label><input type="text" id="setAddress" /></div>
+              <div class="field"><label>Store WhatsApp Number (with 91)</label><input type="text" id="setPhone" /></div>
+              <div class="field"><label>UPI ID (for QR & Copy)</label><input type="text" id="setUpi" /></div>
+              <div class="field"><label>Theme Brand Color</label><input type="color" id="setColor" value="#c2410c" style="height:42px;padding:4px;" /></div>
+              <div class="field"><label>Delivery Charge (₹)</label><input type="number" id="setDelFee" min="0" /></div>
+              <div class="field"><label>Free Delivery Above (₹) — 0 to disable</label><input type="number" id="setFreeAbove" min="0" /></div>
+              <div class="field">
+                <label>Rider Accept Lock Hold Timer</label>
+                <select id="setLockMin"><option value="2">2 Minutes</option><option value="3">3 Minutes (Recommended)</option><option value="4">4 Minutes</option><option value="5">5 Minutes (Max)</option></select>
+              </div>
+              <div class="field" style="display:flex;flex-direction:column;justify-content:center;gap:8px;">
+                <label style="display:flex;align-items:center;gap:8px;color:var(--ink);font-size:13px;"><input type="checkbox" id="setIsOpen" style="width:17px;height:17px;" /> Store Open for Orders</label>
+                <label style="display:flex;align-items:center;gap:8px;color:var(--ink);font-size:13px;"><input type="checkbox" id="setReqPin" style="width:17px;height:17px;" /> Require 4-Digit Delivery PIN</label>
+                <label style="display:flex;align-items:center;gap:8px;color:var(--ink);font-size:13px;"><input type="checkbox" id="setAllowNonVeg" style="width:17px;height:17px;" /> Show Veg / Non-Veg Filter Bar</label>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary" id="saveSettingsBtn" style="margin-top:8px;">💾 Save Branding & Settings</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 4: Staff & Riders -->
+      <section id="tab_team" style="display:none;">
+        <div class="card">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">➕ Add Staff or Delivery Boy</h3>
+          <form id="addUserForm" class="grid-2">
+            <div class="field"><label>Full Name *</label><input type="text" id="uName" placeholder="e.g. Rahul Verma" required /></div>
+            <div class="field"><label>Phone / WhatsApp *</label><input type="tel" id="uPhone" placeholder="9876543210" required /></div>
+            <div class="field"><label>Role *</label><select id="uRole"><option value="rider">🛵 Delivery Boy</option><option value="staff">🍳 Cafe Staff</option><option value="owner">👑 Co-Owner</option></select></div>
+            <div class="field"><label>Login Email *</label><input type="email" id="uEmail" placeholder="rahul@cafe.in" required /></div>
+            <div class="field"><label>Password (min 6 chars) *</label><input type="text" id="uPass" minlength="6" placeholder="rahul123" required /></div>
+            <div class="field" style="display:flex;align-items:flex-end;"><button type="submit" class="btn btn-primary btn-full" id="createUserBtn">Create Account</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">Team Members</h3>
+          <div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Role</th><th>Email / Phone</th><th>Status</th><th>Actions</th></tr></thead><tbody id="teamBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: Rider COD Ledger -->
+      <section id="tab_ledger" style="display:none;">
+        <div class="card">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:4px;">💵 Rider COD Cash Settlement (Includes Former Riders)</h3>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Pending COD amount saare completed COD orders se calculate hota hai — agar koi rider remove ya role-change ho jaye tab bhi unka unsettled cash yahan dikhega.</p>
+          <div class="tbl-wrap"><table><thead><tr><th>Rider</th><th>COD Delivered</th><th>Pending COD</th><th>Settled COD</th><th>Action</th></tr></thead><tbody id="ledgerBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- TAB 6: Share Links & Local QR Generator -->
+      <section id="tab_qr" style="display:none;">
+        <div class="card">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:10px;">📱 Cafe Ordering Links & Table QR Code (Local Offline-Safe QR)</h3>
+          <div id="linksList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;"></div>
+          <div style="border-top:1px solid var(--border);padding-top:14px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
+            <img id="storeQrImg" style="width:170px;height:170px;border-radius:12px;border:1px solid var(--border);padding:6px;background:#fff;" alt="Store QR" />
+            <div>
+              <div class="field"><label>Optional Table Number (for Table Standee QR)</label><input type="text" id="qrTableNum" placeholder="Blank for Main Menu, or 1, 2, 3..." /></div>
+              <div style="display:flex;gap:8px;">
+                <button type="button" class="btn btn-primary" id="genQrBtn">Generate QR</button>
+                <a id="dlStoreQr" class="btn btn-ghost" download="cafe-menu-qr.png">⬇️ Download PNG</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 7: Store Audit Logs -->
+      <section id="tab_logs" style="display:none;">
+        <div class="card">
+          <h3 style="font-size:15px;font-weight:800;margin-bottom:4px;">📜 Store Audit Log (Last 100 Actions)</h3>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">UPI verifications, COD settlements, delivery overrides, menu & team changes yahan record hote hain.</p>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Time</th><th>Action</th><th>Actor</th><th>Details</th></tr></thead>
+              <tbody id="auditLogBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Edit Item Modal -->
+  <div class="modal-bg" id="editModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="font-size:17px;font-weight:800;">✏️ Edit Menu Item</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="closeEditModal">✕</button>
+      </div>
+      <form id="editItemForm">
+        <input type="hidden" id="editItemId" />
+        <div class="field"><label>Item Name</label><input type="text" id="editItemName" required /></div>
+        <div class="grid-2">
+          <div class="field"><label>Category</label><input type="text" id="editItemCat" list="catSuggestions" required /></div>
+          <div class="field"><label>Price (₹)</label><input type="number" id="editItemPrice" min="1" required /></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Diet</label><select id="editItemVeg"><option value="true">🟢 Veg</option><option value="false">🔴 Non-Veg</option></select></div>
+          <div class="field" style="display:flex;align-items:center;padding-top:18px;">
+            <label style="display:flex;align-items:center;gap:6px;color:var(--ink);font-size:13px;"><input type="checkbox" id="editItemPop" style="width:16px;height:16px;" /> ★ Popular</label>
+          </div>
+        </div>
+        <div class="field upload-box">
+          <label>📸 Change Item Photo</label>
+          <input type="file" id="editItemFile" accept="image/*" style="padding:7px;font-size:12px;background:#fff;" />
+          <input type="text" id="editItemImgUrl" placeholder="Or paste image URL..." style="margin-top:6px;background:#fff;" />
+          <div style="display:flex;align-items:center;gap:10px;margin-top:6px;">
+            <img id="editItemPrev" class="preview-img" style="margin-top:0;max-height:76px;" alt="Edit preview" />
+            <button type="button" class="btn btn-red btn-sm" id="clearEditImgBtn">Remove Photo</button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" id="saveEditItemBtn">💾 Save Item Changes</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Order Detail Modal -->
+  <div class="modal-bg" id="orderModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="font-size:17px;font-weight:800;" id="orderModalTitle">🧾 Order Details</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="closeOrderModal">✕</button>
+      </div>
+      <div id="orderModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Edit Team Modal -->
+  <div class="modal-bg" id="teamModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="font-size:17px;font-weight:800;">✏️ Edit Team Member</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="closeTeamModal">✕</button>
+      </div>
+      <form id="editTeamForm">
+        <input type="hidden" id="editTeamId" />
+        <div class="field"><label>Full Name *</label><input type="text" id="editTeamName" required /></div>
+        <div class="field"><label>Phone / WhatsApp *</label><input type="tel" id="editTeamPhone" required /></div>
+        <div class="field">
+          <label>Role *</label>
+          <select id="editTeamRole">
+            <option value="rider">🛵 Delivery Boy</option>
+            <option value="staff">🍳 Cafe Staff</option>
+            <option value="owner">👑 Co-Owner</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" id="saveTeamBtn">💾 Save Member</button>
+      </form>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as fbCfg from "./firebase-config.js";
+    import {
+      verifySuperAdmin, initNetworkBanner, generateLocalQrDataUrl, csvSafeCell, logStoreAudit
+    } from "./app-utils.js";
+    import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+    import {
+      getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+      sendPasswordResetEmail, signOut, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+    import {
+      collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc,
+      onSnapshot, writeBatch, serverTimestamp, query, orderBy, where, limit
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+    const {
+      db, auth, firebaseConfig, getStoreId, DEFAULT_SETTINGS,
+      compressImageFile, getSubscriptionState, applyThemeColor,
+      formatINR, formatTime, formatDateShort, escapeHtml, showToast
+    } = fbCfg;
+
+    initNetworkBanner();
+
+    const STORE_ID = getStoreId();
+    document.getElementById("loginStoreLbl").textContent = `Store: ${STORE_ID || "Invalid"}`;
+
+    let orders = [], codOrders = [], menu = [], users = [], auditLogs = [];
+    let settings = { ...DEFAULT_SETTINGS };
+    let unsubs = [], ordersUnsub = null;
+    let currentUserUid = "", currentActor = { uid: "", email: "", name: "" };
+    let activeRange = "today";
+    let queryLimit = 300;
+    let settingsLoadedOnce = false, settingsDirty = false;
+    let newItemPhotoData = "", editItemPhotoData = "", setLogoData = "", setBannerData = "";
+
+    function getLocalDateStr(ms = Date.now()) {
+      const d = new Date(ms);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function getBaseUrl() {
+      const path = window.location.pathname;
+      if (/\/admin(\.html)?$/i.test(path)) {
+        return window.location.origin + path.replace(/admin(\.html)?$/i, "");
+      }
+      return window.location.origin + path.replace(/[^/]*$/, "");
+    }
+
+    function markSettingsDirty(dirty) {
+      settingsDirty = dirty;
+      document.getElementById("settingsDirtyBanner").style.display = dirty ? "flex" : "none";
+    }
+
+    ["editModal", "orderModal", "teamModal"].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener("click", (e) => { if (e.target === el) el.classList.remove("open"); });
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        ["editModal", "orderModal", "teamModal"].forEach(id => document.getElementById(id).classList.remove("open"));
+      }
+    });
+
+    document.getElementById("loginForm").onsubmit = async (e) => {
+      e.preventDefault();
+      if (!STORE_ID) {
+        document.getElementById("loginErr").textContent = "Store ID missing in URL (?store=slug).";
+        return;
+      }
+      const btn = document.getElementById("loginSubmitBtn");
+      document.getElementById("loginErr").textContent = "";
+      btn.disabled = true; btn.textContent = "Logging in...";
+      try {
+        await signInWithEmailAndPassword(auth, document.getElementById("emailInput").value.trim(), document.getElementById("passInput").value);
+      } catch (err) {
+        document.getElementById("loginErr").textContent = "Login failed: " + err.message;
+      } finally {
+        btn.disabled = false; btn.textContent = "Login to Admin Panel";
+      }
+    };
+    document.getElementById("logoutBtn").onclick = () => signOut(auth);
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+        btn.classList.add("active");
+        ["overview", "menu", "branding", "team", "ledger", "qr", "logs"].forEach(t => {
+          document.getElementById("tab_" + t).style.display = t === btn.dataset.tab ? "block" : "none";
+        });
+        if (btn.dataset.tab === "qr") updateQrPreview();
+      };
+    });
+
+    document.getElementById("settingsForm").addEventListener("input", () => markSettingsDirty(true));
+    document.getElementById("settingsForm").addEventListener("change", () => markSettingsDirty(true));
+    document.getElementById("reloadSettingsBtn").onclick = () => {
+      markSettingsDirty(false);
+      fillSettingsForm();
+      showToast("Form reset to live settings", "info");
+    };
+
+    // Image Upload & URL Handlers
+    document.getElementById("newItemFile").onchange = async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      try {
+        newItemPhotoData = await compressImageFile(f, { maxWidth: 420, maxHeight: 420, quality: 0.74 });
+        const img = document.getElementById("newItemPreview");
+        img.src = newItemPhotoData; img.style.display = "block";
+        document.getElementById("newItemImgUrl").value = "";
+        showToast(`Item photo ready (${Math.round(newItemPhotoData.length / 1024)} KB)`, "success");
+      } catch (err) { showToast(err.message, "error"); }
+    };
+    document.getElementById("newItemImgUrl").oninput = (e) => {
+      const url = e.target.value.trim();
+      if (url) {
+        newItemPhotoData = "";
+        document.getElementById("newItemFile").value = "";
+        const img = document.getElementById("newItemPreview");
+        img.src = url; img.style.display = "block";
+      } else if (!newItemPhotoData) {
+        document.getElementById("newItemPreview").style.display = "none";
+      }
+    };
+
+    document.getElementById("editItemFile").onchange = async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      try {
+        editItemPhotoData = await compressImageFile(f, { maxWidth: 420, maxHeight: 420, quality: 0.74 });
+        const img = document.getElementById("editItemPrev");
+        img.src = editItemPhotoData; img.style.display = "block";
+        document.getElementById("editItemImgUrl").value = "";
+        showToast(`Photo compressed (${Math.round(editItemPhotoData.length / 1024)} KB)`, "success");
+      } catch (err) { showToast(err.message, "error"); }
+    };
+    document.getElementById("editItemImgUrl").oninput = (e) => {
+      const url = e.target.value.trim();
+      if (url) {
+        editItemPhotoData = "";
+        document.getElementById("editItemFile").value = "";
+        const img = document.getElementById("editItemPrev");
+        img.src = url; img.style.display = "block";
+      }
+    };
+
+    document.getElementById("setLogoFile").onchange = async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      try {
+        setLogoData = await compressImageFile(f, { maxWidth: 300, maxHeight: 300, quality: 0.8 });
+        document.getElementById("setLogoPrev").src = setLogoData;
+        document.getElementById("setLogoPrev").style.display = "block";
+        document.getElementById("clearLogoBtn").style.display = "inline-flex";
+        document.getElementById("setLogoUrl").value = "";
+        markSettingsDirty(true);
+        showToast(`Logo ready (${Math.round(setLogoData.length / 1024)} KB) — Save dabayein`, "success");
+      } catch (err) { showToast(err.message, "error"); }
+    };
+    document.getElementById("setLogoUrl").oninput = (e) => {
+      const url = e.target.value.trim();
+      if (url) {
+        setLogoData = "";
+        document.getElementById("setLogoFile").value = "";
+        document.getElementById("setLogoPrev").src = url;
+        document.getElementById("setLogoPrev").style.display = "block";
+        document.getElementById("clearLogoBtn").style.display = "inline-flex";
+      }
+    };
+
+    document.getElementById("setBannerFile").onchange = async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      try {
+        setBannerData = await compressImageFile(f, { maxWidth: 960, maxHeight: 420, quality: 0.72 });
+        document.getElementById("setBannerPrev").src = setBannerData;
+        document.getElementById("setBannerPrev").style.display = "block";
+        document.getElementById("clearBannerBtn").style.display = "inline-flex";
+        document.getElementById("setBannerUrl").value = "";
+        markSettingsDirty(true);
+        showToast(`Banner ready (${Math.round(setBannerData.length / 1024)} KB) — Save dabayein`, "success");
+      } catch (err) { showToast(err.message, "error"); }
+    };
+    document.getElementById("setBannerUrl").oninput = (e) => {
+      const url = e.target.value.trim();
+      if (url) {
+        setBannerData = "";
+        document.getElementById("setBannerFile").value = "";
+        document.getElementById("setBannerPrev").src = url;
+        document.getElementById("setBannerPrev").style.display = "block";
+        document.getElementById("clearBannerBtn").style.display = "inline-flex";
+      }
+    };
+
+    document.getElementById("clearLogoBtn").onclick = () => {
+      setLogoData = "__CLEAR__";
+      document.getElementById("setLogoFile").value = "";
+      document.getElementById("setLogoUrl").value = "";
+      document.getElementById("setLogoPrev").style.display = "none";
+      document.getElementById("clearLogoBtn").style.display = "none";
+      markSettingsDirty(true);
+    };
+    document.getElementById("clearBannerBtn").onclick = () => {
+      setBannerData = "__CLEAR__";
+      document.getElementById("setBannerFile").value = "";
+      document.getElementById("setBannerUrl").value = "";
+      document.getElementById("setBannerPrev").style.display = "none";
+      document.getElementById("clearBannerBtn").style.display = "none";
+      markSettingsDirty(true);
+    };
+
+    function cleanupListeners() {
+      unsubs.forEach(u => u()); unsubs = [];
+      if (ordersUnsub) { ordersUnsub(); ordersUnsub = null; }
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        cleanupListeners();
+        currentUserUid = "";
+        settingsLoadedOnce = false;
+        markSettingsDirty(false);
+        document.getElementById("loginView").style.display = "flex";
+        document.getElementById("appView").style.display = "none";
+        return;
+      }
+      if (!STORE_ID) {
+        await signOut(auth).catch(() => {});
+        document.getElementById("loginErr").textContent = "Store ID missing in URL (?store=slug).";
+        return;
+      }
+      try {
+        const isSA = await verifySuperAdmin(user, db);
+        const profSnap = await getDoc(doc(db, "stores", STORE_ID, "users", user.uid));
+        if (!isSA && (!profSnap.exists() || profSnap.data().role !== "owner" || profSnap.data().active === false)) {
+          await signOut(auth);
+          document.getElementById("loginErr").textContent = "Access denied: Sirf is cafe ke Owner ya authorized Super Admin login kar sakte hain.";
+          return;
+        }
+        currentUserUid = user.uid;
+        currentActor = {
+          uid: user.uid,
+          email: user.email || "",
+          name: profSnap.exists() ? (profSnap.data().name || user.email) : "Super Admin"
+        };
+        document.getElementById("ownerEmailLbl").textContent = `${user.email} · Store: ${STORE_ID}`;
+        document.getElementById("loginView").style.display = "none";
+        document.getElementById("appView").style.display = "block";
+        startListeners();
+        renderShareLinks();
+      } catch (err) {
+        await signOut(auth).catch(() => {});
+        document.getElementById("loginErr").textContent = "Verification error: " + err.message;
+      }
+    });
+
+    function getDateRangeBounds(rangeKey) {
+      const now = new Date();
+      if (rangeKey === "today") {
+        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0).getTime();
+        return { startMs: start, endMs: null };
+      }
+      if (rangeKey === "7d") {
+        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6, 0, 0, 0, 0).getTime();
+        return { startMs: start, endMs: null };
+      }
+      if (rangeKey === "30d") {
+        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29, 0, 0, 0, 0).getTime();
+        return { startMs: start, endMs: null };
+      }
+      if (rangeKey === "custom") {
+        const fVal = document.getElementById("dateFrom").value;
+        const tVal = document.getElementById("dateTo").value;
+        const startMs = fVal ? new Date(fVal + "T00:00:00").getTime() : null;
+        const endMs = tVal ? new Date(tVal + "T23:59:59.999").getTime() : null;
+        return { startMs, endMs };
+      }
+      return { startMs: null, endMs: null };
+    }
+
+    function subscribeOrders() {
+      if (ordersUnsub) { ordersUnsub(); ordersUnsub = null; }
+      const { startMs, endMs } = getDateRangeBounds(activeRange);
+      const colRef = collection(db, "stores", STORE_ID, "orders");
+      const constraints = [];
+      if (startMs !== null) constraints.push(where("createdAtMs", ">=", startMs));
+      if (endMs !== null) constraints.push(where("createdAtMs", "<=", endMs));
+      constraints.push(orderBy("createdAtMs", "desc"));
+      constraints.push(limit(queryLimit));
+
+      ordersUnsub = onSnapshot(query(colRef, ...constraints), (s) => {
+        orders = s.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderOverview();
+      }, (err) => showToast("Orders read error: " + err.message, "error"));
+    }
+
+    document.querySelectorAll("#dateRangePills .pill").forEach(p => {
+      p.onclick = () => {
+        document.querySelectorAll("#dateRangePills .pill").forEach(x => x.classList.remove("active"));
+        p.classList.add("active");
+        activeRange = p.dataset.range;
+        queryLimit = 300;
+        const cw = document.getElementById("customDateWrap");
+        if (activeRange === "custom") {
+          cw.style.display = "flex";
+          const todayStr = getLocalDateStr();
+          if (!document.getElementById("dateFrom").value) document.getElementById("dateFrom").value = todayStr;
+          if (!document.getElementById("dateTo").value) document.getElementById("dateTo").value = todayStr;
+        } else {
+          cw.style.display = "none";
+          subscribeOrders();
+        }
+      };
+    });
+    document.getElementById("applyCustomDate").onclick = () => { queryLimit = 300; subscribeOrders(); };
+    document.getElementById("orderSearch").oninput = () => renderOverview();
+    document.getElementById("auditLoadMoreBtn").onclick = () => { queryLimit += 300; subscribeOrders(); };
+
+    function startListeners() {
+      cleanupListeners();
+
+      unsubs.push(onSnapshot(doc(db, "stores", STORE_ID), (s) => {
+        const banner = document.getElementById("subBanner");
+        if (!s.exists()) { banner.style.display = "none"; return; }
+        const sub = getSubscriptionState(s.data());
+        if (!sub.active) {
+          banner.className = "sub-banner sub-err";
+          banner.style.display = "block";
+          banner.textContent = `⚠️ ${sub.label} — Customer ordering paused hai. Renew karne ke liye Kreon Support se contact karein.`;
+        } else if (sub.state === "expiring_soon") {
+          banner.className = "sub-banner sub-warn";
+          banner.style.display = "block";
+          banner.textContent = `⏳ Reminder: Aapka subscription ${sub.daysLeft} din me expire hone wala hai. Kreon se renew karwa lein.`;
+        } else {
+          banner.style.display = "none";
+        }
+      }, (err) => showToast("Subscription check error: " + err.message, "error")));
+
+      unsubs.push(onSnapshot(doc(db, "stores", STORE_ID, "settings", "config"), (s) => {
+        if (s.exists()) settings = { ...DEFAULT_SETTINGS, ...s.data() };
+        if (settings.themeColor) applyThemeColor(settings.themeColor);
+        document.getElementById("headerTitle").textContent = `👑 ${settings.storeName || STORE_ID} — Admin`;
+        document.title = `Admin · ${settings.storeName || STORE_ID}`;
+        if (!settingsLoadedOnce || !settingsDirty) {
+          fillSettingsForm();
+          settingsLoadedOnce = true;
+        }
+      }, (err) => showToast("Settings read error: " + err.message, "error")));
+
+      unsubs.push(onSnapshot(collection(db, "stores", STORE_ID, "menu"), (s) => {
+        menu = s.docs.map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => Number(a.sortOrder ?? 999) - Number(b.sortOrder ?? 999) || (a.name || "").localeCompare(b.name || ""));
+        renderMenu();
+      }, (err) => showToast("Menu read error: " + err.message, "error")));
+
+      unsubs.push(onSnapshot(collection(db, "stores", STORE_ID, "users"), (s) => {
+        users = s.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderTeam();
+        renderLedger();
+      }, (err) => showToast("Team read error: " + err.message, "error")));
+
+      // Completed COD orders query for accurate ledger (even for removed/former riders)
+      unsubs.push(onSnapshot(
+        query(collection(db, "stores", STORE_ID, "orders"), where("paymentMode", "==", "COD"), where("status", "==", "completed")),
+        (s) => {
+          codOrders = s.docs.map(d => ({ id: d.id, ...d.data() }));
+          renderLedger();
+        },
+        (err) => showToast("COD ledger read error: " + err.message, "error")
+      ));
+
+      unsubs.push(onSnapshot(
+        query(collection(db, "stores", STORE_ID, "audit_logs"), orderBy("createdAtMs", "desc"), limit(100)),
+        (s) => {
+          auditLogs = s.docs.map(d => ({ id: d.id, ...d.data() }));
+          renderAuditLogs();
+        },
+        () => {}
+      ));
+
+      subscribeOrders();
+    }
+
+    function renderOverview() {
+      const done = orders.filter(o => o.status === "completed");
+      const rev = done.reduce((s, o) => s + Number(o.total || 0), 0);
+      const cod = done.filter(o => (o.paymentMode || "").toUpperCase() === "COD").reduce((s, o) => s + Number(o.total || 0), 0);
+      const upi = done.filter(o => (o.paymentMode || "").toUpperCase() === "UPI").reduce((s, o) => s + Number(o.total || 0), 0);
+      const upiPend = orders.filter(o => (o.paymentMode || "").toUpperCase() === "UPI" && o.paymentStatus === "upi_submitted" && !["rejected", "cancelled"].includes(o.status)).length;
+
+      document.getElementById("kpiRev").textContent = formatINR(rev);
+      document.getElementById("kpiOrders").textContent = orders.length;
+      document.getElementById("kpiSplit").textContent = `${formatINR(cod)} / ${formatINR(upi)}`;
+      document.getElementById("kpiPin").textContent = done.filter(o => String(o.verificationMethod || "").startsWith("pin")).length;
+      document.getElementById("kpiUpiPend").textContent = upiPend;
+
+      const q = document.getElementById("orderSearch").value.trim().toLowerCase();
+      const filtered = orders.filter(o => !q ||
+        String(o.orderNumber || "").toLowerCase().includes(q) ||
+        String(o.customerName || "").toLowerCase().includes(q) ||
+        String(o.customerPhone || "").toLowerCase().includes(q)
+      );
+      document.getElementById("auditCount").textContent = filtered.length;
+
+      document.getElementById("auditBody").innerHTML = filtered.map(o => {
+        const oType = String(o.orderType || "delivery").toUpperCase();
+        const payMode = String(o.paymentMode || "COD").toUpperCase();
+        const status = String(o.status || "placed");
+        const verText = String(o.verificationMethod || "").startsWith("pin") ? "✅ PIN Verified"
+          : (o.verificationMethod === "owner_override" || o.verificationMethod === "staff_override") ? "🛡️ Override"
+          : status;
+        const payTag = payMode === "UPI"
+          ? (o.paymentStatus === "paid" ? " <span class='badge b-green'>Verified</span>" : " <span class='badge b-orange'>Unverified</span>")
+          : "";
+        return `
+        <tr>
+          <td><strong>${escapeHtml(o.orderNumber || o.id.slice(0, 6))}</strong><div style="font-size:11px;color:var(--muted);">${o.createdAtMs ? `${formatDateShort(o.createdAtMs)} ${formatTime(o.createdAtMs)}` : "—"}</div></td>
+          <td>${escapeHtml(o.customerName || "Customer")}<div style="font-size:11px;color:var(--muted);">${escapeHtml(o.customerPhone || "—")}</div></td>
+          <td>${escapeHtml(oType)} · ${escapeHtml(payMode)}${payTag}</td>
+          <td><strong>${formatINR(Number(o.total || 0))}</strong></td>
+          <td><span class="badge ${status === "completed" ? "b-green" : ["rejected", "cancelled"].includes(status) ? "b-red" : "b-orange"}">${escapeHtml(status)}</span></td>
+          <td>${o.lockedByRiderName ? `🛵 ${escapeHtml(o.lockedByRiderName)}<br/>` : ""}<span style="font-size:11.5px;color:var(--muted);">${escapeHtml(verText)}</span></td>
+          <td><button class="btn btn-ghost btn-sm" data-view-order="${escapeHtml(o.id)}">👁️ View</button></td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--muted);">Is period me koi order nahi mila.</td></tr>`;
+
+      const moreWrap = document.getElementById("auditMoreWrap");
+      if (orders.length >= queryLimit) {
+        moreWrap.style.display = "block";
+        document.getElementById("auditLoadMoreBtn").textContent = `Load More from Server (Loaded ${orders.length})`;
+      } else {
+        moreWrap.style.display = "none";
+      }
+
+      document.querySelectorAll("[data-view-order]").forEach(b => {
+        b.onclick = () => openOrderModal(b.dataset.viewOrder);
+      });
+    }
+
+    const orderModal = document.getElementById("orderModal");
+    document.getElementById("closeOrderModal").onclick = () => orderModal.classList.remove("open");
+
+    function openOrderModal(id) {
+      const o = orders.find(x => x.id === id);
+      if (!o) return;
+      document.getElementById("orderModalTitle").textContent = `🧾 Order ${o.orderNumber || o.id.slice(0, 6)}`;
+
+      const itemsArr = Array.isArray(o.items) ? o.items : [];
+      const itemsHtml = itemsArr.length
+        ? itemsArr.map(it => {
+            const qty = Number(it.qty ?? it.quantity ?? 1);
+            const price = Number(it.price ?? 0);
+            return `<div class="detail-row"><span>${qty}× ${escapeHtml(it.name || "Item")}</span><strong>${formatINR(qty * price)}</strong></div>`;
+          }).join("")
+        : `<div style="color:var(--muted);font-size:12px;">Item list unavailable</div>`;
+
+      const lat = o.gpsLat ?? o.lat ?? o.location?.lat;
+      const lng = o.gpsLng ?? o.lng ?? o.location?.lng;
+      const mapUrl = o.mapsUrl || o.gpsUrl || o.locationUrl || (lat && lng ? `https://www.google.com/maps?q=${lat},${lng}` : "");
+      const tableVal = o.tableNo || o.tableNumber || o.table || "";
+      const phoneClean = String(o.customerPhone || "").replace(/\D/g, "");
+      const waPhone = phoneClean.length === 10 ? "91" + phoneClean : phoneClean;
+      const payMode = String(o.paymentMode || "COD").toUpperCase();
+      const canVerifyUpi = payMode === "UPI" && o.paymentStatus !== "paid" && !["rejected", "cancelled"].includes(o.status);
+      const canOverride = o.orderType === "delivery" && !["completed", "rejected", "cancelled"].includes(o.status);
+
+      const histArr = Array.isArray(o.assignmentHistory) ? o.assignmentHistory : [];
+      const histHtml = histArr.length
+        ? `<div class="detail-box"><div style="font-weight:800;margin-bottom:5px;">📋 Assignment History</div>${histArr.map(h => `<div style="font-size:12px;color:var(--muted);padding:2px 0;">• <strong>${escapeHtml(h.action || "")}</strong> ${h.riderName ? `(${escapeHtml(h.riderName)})` : ""} — ${h.atMs ? formatTime(h.atMs) : ""}</div>`).join("")}</div>`
+        : "";
+
+      document.getElementById("orderModalBody").innerHTML = `
+        <div class="detail-box">
+          <div class="detail-row"><span>Status</span><strong>${escapeHtml(String(o.status || "placed").toUpperCase())}</strong></div>
+          <div class="detail-row"><span>Time</span><span>${o.createdAtMs ? `${formatDateShort(o.createdAtMs)} ${formatTime(o.createdAtMs)}` : "—"}</span></div>
+          <div class="detail-row"><span>Order Type</span><strong>${escapeHtml(String(o.orderType || "delivery").toUpperCase())}${tableVal ? ` (Table ${escapeHtml(tableVal)})` : ""}</strong></div>
+          <div class="detail-row"><span>Payment</span><strong>${escapeHtml(payMode)} · ${escapeHtml(o.paymentStatus || "pending")}${o.upiRef ? ` · Ref: ${escapeHtml(o.upiRef)}` : ""}</strong></div>
+          ${o.paymentVerifiedBy ? `<div style="font-size:11.5px;color:var(--green);margin-top:4px;">✅ Verified by ${escapeHtml(o.paymentVerifiedBy)}</div>` : ""}
+          ${canVerifyUpi ? `<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn btn-green btn-sm" id="modalVerifyUpiBtn">✅ Confirm UPI Payment Received</button></div>` : ""}
+        </div>
+
+        <div class="detail-box">
+          <div style="font-weight:800;margin-bottom:5px;">👤 Customer Info</div>
+          <div><strong>${escapeHtml(o.customerName || "Customer")}</strong> · ${escapeHtml(o.customerPhone || "—")}</div>
+          ${o.address ? `<div style="margin-top:4px;color:var(--muted);">📍 ${escapeHtml(o.address)}</div>` : ""}
+          ${o.orderNote ? `<div style="margin-top:6px;padding:6px 8px;background:#fef3c7;border-radius:8px;color:#92400e;font-size:12px;">📝 <strong>Note:</strong> ${escapeHtml(o.orderNote)}</div>` : ""}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            ${phoneClean ? `<a href="tel:${phoneClean}" class="btn btn-ghost btn-sm">📞 Call</a>` : ""}
+            ${waPhone ? `<a href="https://wa.me/${waPhone}" target="_blank" rel="noopener" class="btn btn-green btn-sm">💬 WhatsApp</a>` : ""}
+            ${mapUrl ? `<a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener" class="btn btn-blue btn-sm">🗺️ Open Map</a>` : ""}
+          </div>
+        </div>
+
+        <div class="detail-box">
+          <div style="font-weight:800;margin-bottom:5px;">🍽️ Ordered Items</div>
+          ${itemsHtml}
+          <div style="border-top:1px dashed var(--border);margin-top:8px;padding-top:6px;">
+            ${o.subtotal != null ? `<div class="detail-row"><span>Subtotal</span><span>${formatINR(Number(o.subtotal))}</span></div>` : ""}
+            ${o.deliveryFee != null ? `<div class="detail-row"><span>Delivery Charge</span><span>${formatINR(Number(o.deliveryFee))}</span></div>` : ""}
+            <div class="detail-row" style="font-size:15px;"><strong>Grand Total</strong><strong>${formatINR(Number(o.total || 0))}</strong></div>
+          </div>
+        </div>
+
+        <div class="detail-box">
+          <div style="font-weight:800;margin-bottom:5px;">🛵 Delivery & Verification</div>
+          <div class="detail-row"><span>Rider</span><span>${escapeHtml(o.lockedByRiderName || "Not assigned")}</span></div>
+          <div class="detail-row"><span>Verification</span><span>${escapeHtml(o.verificationMethod || "—")}</span></div>
+          ${o.pinRequired ? `<div class="detail-row"><span>PIN Attempts</span><span>${Number(o.pinAttempts || 0)} / 5</span></div>` : ""}
+          ${payMode === "COD" ? `<div class="detail-row"><span>COD Settled</span><strong>${o.codSettled ? "✅ Yes" : "⏳ Pending"}</strong></div>` : ""}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            ${o.pinRequired ? `<button type="button" class="btn btn-ghost btn-sm" id="modalRevealPinBtn">🔐 Reveal Secret PIN</button><span id="modalPinValue" style="font-weight:800;color:var(--primary);align-self:center;"></span>` : ""}
+            ${canOverride ? `<button type="button" class="btn btn-red btn-sm" id="modalOverrideBtn">🛡️ Owner Delivery Override</button>` : ""}
+          </div>
+        </div>
+        ${histHtml}
+      `;
+
+      const upiBtn = document.getElementById("modalVerifyUpiBtn");
+      if (upiBtn) {
+        upiBtn.onclick = async () => {
+          if (!confirm(`Confirm you received ${formatINR(o.total)} via UPI for ${o.orderNumber}?`)) return;
+          upiBtn.disabled = true;
+          try {
+            await updateDoc(doc(db, "stores", STORE_ID, "orders", o.id), {
+              paymentStatus: "paid",
+              paymentVerifiedBy: currentActor.name,
+              paymentVerifiedAtMs: Date.now(),
+              updatedAt: serverTimestamp()
+            });
+            await logStoreAudit(db, STORE_ID, "upi_verified", `Verified UPI ${formatINR(o.total)} for ${o.orderNumber}`, currentActor);
+            showToast("UPI payment verified!", "success");
+            orderModal.classList.remove("open");
+          } catch (err) { showToast("Verify failed: " + err.message, "error"); upiBtn.disabled = false; }
+        };
+      }
+
+      const pinBtn = document.getElementById("modalRevealPinBtn");
+      if (pinBtn) {
+        pinBtn.onclick = async () => {
+          pinBtn.disabled = true;
+          try {
+            const ps = await getDoc(doc(db, "stores", STORE_ID, "orders", o.id, "secret", "pin"));
+            document.getElementById("modalPinValue").textContent = ps.exists() ? `PIN: ${ps.data().pin}` : "PIN not found";
+          } catch (err) { showToast("PIN read failed: " + err.message, "error"); }
+          finally { pinBtn.disabled = false; }
+        };
+      }
+
+      const ovBtn = document.getElementById("modalOverrideBtn");
+      if (ovBtn) {
+        ovBtn.onclick = async () => {
+          const reason = prompt("Owner Override Reason:", "Verified on call with customer");
+          if (!reason) return;
+          ovBtn.disabled = true;
+          try {
+            await updateDoc(doc(db, "stores", STORE_ID, "orders", o.id), {
+              status: "completed", riderStatus: "delivered", pinVerified: false,
+              verificationMethod: "owner_override", overrideReason: reason,
+              overrideBy: currentActor.name, deliveredAtMs: Date.now(), updatedAt: serverTimestamp()
+            });
+            await logStoreAudit(db, STORE_ID, "delivery_override", `Order ${o.orderNumber} completed via Owner Override: ${reason}`, currentActor);
+            showToast("Order completed via Owner Override", "success");
+            orderModal.classList.remove("open");
+          } catch (err) { showToast("Override failed: " + err.message, "error"); ovBtn.disabled = false; }
+        };
+      }
+
+      orderModal.classList.add("open");
+    }
+
+    function renderMenu() {
+      const q = document.getElementById("menuSearch").value.trim().toLowerCase();
+      const list = menu.filter(i => !q || (i.name || "").toLowerCase().includes(q) || (i.category || "").toLowerCase().includes(q));
+      document.getElementById("menuCount").textContent = menu.length;
+
+      const catMap = new Map();
+      menu.forEach(item => {
+        const cat = (item.category || "Other").trim();
+        if (!catMap.has(cat)) catMap.set(cat, { total: 0, inStock: 0 });
+        const st = catMap.get(cat);
+        st.total++;
+        if (item.inStock !== false) st.inStock++;
+      });
+
+      document.getElementById("categoryToggleBar").innerHTML = Array.from(catMap.entries()).map(([cat, st]) => {
+        const allOff = st.inStock === 0;
+        const cls = allOff ? "off" : "on";
+        const lbl = allOff ? "OFF" : (st.inStock === st.total ? "ON" : `${st.inStock}/${st.total}`);
+        return `<button type="button" class="cat-chip ${cls}" data-toggle-cat="${escapeHtml(cat)}">${escapeHtml(cat)} <span>(${lbl})</span></button>`;
+      }).join("") || `<span style="font-size:12px;color:var(--muted);">No categories yet.</span>`;
+
+      document.querySelectorAll("[data-toggle-cat]").forEach(btn => {
+        btn.onclick = async () => {
+          const cat = btn.dataset.toggleCat;
+          const itemsInCat = menu.filter(i => (i.category || "Other").trim() === cat);
+          if (!itemsInCat.length) return;
+          const anyInStock = itemsInCat.some(i => i.inStock !== false);
+          const nextState = !anyInStock;
+          btn.disabled = true;
+          try {
+            const batch = writeBatch(db);
+            itemsInCat.forEach(i => batch.update(doc(db, "stores", STORE_ID, "menu", i.id), { inStock: nextState }));
+            await batch.commit();
+            showToast(`"${cat}" category ${nextState ? "ON (In Stock)" : "OFF (Sold Out)"} ho gayi`, "success");
+          } catch (err) {
+            showToast("Category toggle error: " + err.message, "error");
+          } finally { btn.disabled = false; }
+        };
+      });
+
+      const canReorder = !q;
+      document.getElementById("menuBody").innerHTML = list.map((i, idx) => `
+        <tr>
+          <td>
+            <div style="display:flex;gap:3px;">
+              <button class="btn btn-ghost btn-sm" data-move-up="${i.id}" ${!canReorder || idx === 0 ? "disabled" : ""} title="Move Up">⬆️</button>
+              <button class="btn btn-ghost btn-sm" data-move-dn="${i.id}" ${!canReorder || idx === list.length - 1 ? "disabled" : ""} title="Move Down">⬇️</button>
+            </div>
+          </td>
+          <td>${i.imageUrl ? `<img src="${escapeHtml(i.imageUrl)}" class="thumb-sm" alt="" />` : `<div class="thumb-sm" style="display:flex;align-items:center;justify-content:center;font-size:16px;">🍽️</div>`}</td>
+          <td><strong>${escapeHtml(i.name || "Untitled")}</strong> ${i.popular ? '<span class="badge b-orange">★</span>' : ''}<div style="font-size:11px;color:var(--muted);">${i.veg === false ? "🔴 Non-Veg" : "🟢 Veg"}</div></td>
+          <td>${escapeHtml(i.category || "Other")}</td>
+          <td>
+            <div style="display:flex;gap:5px;align-items:center;">
+              <input type="number" value="${Number(i.price || 0)}" id="pr_${i.id}" style="width:74px;padding:5px 7px;border:1px solid var(--border);border-radius:7px;font-weight:700;" />
+              <button class="btn btn-ghost btn-sm" data-save-pr="${i.id}">Save</button>
+            </div>
+          </td>
+          <td><button class="btn ${i.inStock !== false ? "btn-green" : "btn-red"} btn-sm" data-stock="${i.id}">${i.inStock !== false ? "In Stock" : "Sold Out"}</button></td>
+          <td>
+            <div style="display:flex;gap:5px;">
+              <button class="btn btn-ghost btn-sm" data-edit="${i.id}">✏️ Edit</button>
+              <button class="btn btn-red btn-sm" data-del="${i.id}">🗑️</button>
+            </div>
+          </td>
+        </tr>`).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--muted);">No menu items found.</td></tr>`;
+
+      document.querySelectorAll("[data-save-pr]").forEach(b => b.onclick = async () => {
+        const v = Number(document.getElementById("pr_" + b.dataset.savePr).value);
+        if (!(v > 0)) return showToast("Valid rate enter karein", "error");
+        const it = menu.find(x => x.id === b.dataset.savePr);
+        b.disabled = true;
+        try {
+          await updateDoc(doc(db, "stores", STORE_ID, "menu", b.dataset.savePr), { price: v });
+          await logStoreAudit(db, STORE_ID, "menu_price_update", `${it?.name || b.dataset.savePr}: ${formatINR(it?.price)} -> ${formatINR(v)}`, currentActor);
+          showToast("Rate updated!", "success");
+        } catch (err) { showToast("Rate update failed: " + err.message, "error"); }
+        finally { b.disabled = false; }
+      });
+
+      document.querySelectorAll("[data-stock]").forEach(b => b.onclick = async () => {
+        const it = menu.find(x => x.id === b.dataset.stock);
+        if (!it) return;
+        b.disabled = true;
+        try {
+          await updateDoc(doc(db, "stores", STORE_ID, "menu", it.id), { inStock: it.inStock === false });
+        } catch (err) { showToast("Stock update failed: " + err.message, "error"); }
+        finally { b.disabled = false; }
+      });
+
+      document.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+        const it = menu.find(x => x.id === b.dataset.del);
+        if (!confirm(`Delete "${it?.name || "this item"}"?`)) return;
+        b.disabled = true;
+        try {
+          await deleteDoc(doc(db, "stores", STORE_ID, "menu", b.dataset.del));
+          await logStoreAudit(db, STORE_ID, "menu_delete", `Deleted item: ${it?.name || b.dataset.del}`, currentActor);
+          showToast("Item deleted", "info");
+        } catch (err) { showToast("Delete failed: " + err.message, "error"); b.disabled = false; }
+      });
+
+      document.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => openEditModal(b.dataset.edit));
+      document.querySelectorAll("[data-move-up]").forEach(b => b.onclick = () => moveMenuItem(b.dataset.moveUp, -1));
+      document.querySelectorAll("[data-move-dn]").forEach(b => b.onclick = () => moveMenuItem(b.dataset.moveDn, 1));
+    }
+
+    async function moveMenuItem(id, dir) {
+      const idx = menu.findIndex(x => x.id === id);
+      const swapIdx = idx + dir;
+      if (idx < 0 || swapIdx < 0 || swapIdx >= menu.length) return;
+      try {
+        const reordered = [...menu];
+        const [moved] = reordered.splice(idx, 1);
+        reordered.splice(swapIdx, 0, moved);
+        const batch = writeBatch(db);
+        reordered.forEach((item, i) => {
+          if (item.sortOrder !== i + 1) {
+            batch.update(doc(db, "stores", STORE_ID, "menu", item.id), { sortOrder: i + 1 });
+          }
+        });
+        await batch.commit();
+      } catch (err) { showToast("Reorder error: " + err.message, "error"); }
+    }
+
+    document.getElementById("menuSearch").oninput = renderMenu;
+
+    document.getElementById("addItemForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("addItemBtn");
+      btn.disabled = true; btn.textContent = "Adding...";
+      try {
+        const name = document.getElementById("newItemName").value.trim();
+        const price = Number(document.getElementById("newItemPrice").value);
+        if (!name || !(price > 0)) throw new Error("Valid item name & price required");
+        const imageUrl = newItemPhotoData || document.getElementById("newItemImgUrl").value.trim();
+        await addDoc(collection(db, "stores", STORE_ID, "menu"), {
+          name,
+          category: document.getElementById("newItemCat").value.trim(),
+          price,
+          veg: document.getElementById("newItemVeg").value === "true",
+          popular: document.getElementById("newItemPop").checked,
+          imageUrl, inStock: true, sortOrder: menu.length + 1
+        });
+        await logStoreAudit(db, STORE_ID, "menu_add", `Added ${name} (${formatINR(price)})`, currentActor);
+        e.target.reset(); newItemPhotoData = "";
+        document.getElementById("newItemPreview").style.display = "none";
+        showToast("Item added live!", "success");
+      } catch (err) { showToast("Add item failed: " + err.message, "error"); }
+      finally { btn.disabled = false; btn.textContent = "+ Add Item Live"; }
+    };
+
+    const editModal = document.getElementById("editModal");
+    document.getElementById("closeEditModal").onclick = () => editModal.classList.remove("open");
+
+    function openEditModal(id) {
+      const it = menu.find(x => x.id === id); if (!it) return;
+      editItemPhotoData = "";
+      document.getElementById("editItemId").value = it.id;
+      document.getElementById("editItemName").value = it.name || "";
+      document.getElementById("editItemCat").value = it.category || "";
+      document.getElementById("editItemPrice").value = it.price || 0;
+      document.getElementById("editItemVeg").value = it.veg === false ? "false" : "true";
+      document.getElementById("editItemPop").checked = !!it.popular;
+      document.getElementById("editItemFile").value = "";
+      document.getElementById("editItemImgUrl").value = (it.imageUrl && !it.imageUrl.startsWith("data:")) ? it.imageUrl : "";
+      const prev = document.getElementById("editItemPrev");
+      if (it.imageUrl) { prev.src = it.imageUrl; prev.style.display = "block"; } else { prev.style.display = "none"; }
+      editModal.classList.add("open");
+    }
+
+    document.getElementById("clearEditImgBtn").onclick = () => {
+      editItemPhotoData = "__CLEAR__";
+      document.getElementById("editItemFile").value = "";
+      document.getElementById("editItemImgUrl").value = "";
+      document.getElementById("editItemPrev").style.display = "none";
+    };
+
+    document.getElementById("editItemForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("saveEditItemBtn");
+      btn.disabled = true; btn.textContent = "Saving...";
+      try {
+        const id = document.getElementById("editItemId").value;
+        const it = menu.find(x => x.id === id);
+        let finalImg = it?.imageUrl || "";
+        const pastedUrl = document.getElementById("editItemImgUrl").value.trim();
+        if (editItemPhotoData === "__CLEAR__") finalImg = "";
+        else if (editItemPhotoData) finalImg = editItemPhotoData;
+        else if (pastedUrl) finalImg = pastedUrl;
+
+        const name = document.getElementById("editItemName").value.trim();
+        const price = Number(document.getElementById("editItemPrice").value);
+        await updateDoc(doc(db, "stores", STORE_ID, "menu", id), {
+          name,
+          category: document.getElementById("editItemCat").value.trim(),
+          price,
+          veg: document.getElementById("editItemVeg").value === "true",
+          popular: document.getElementById("editItemPop").checked,
+          imageUrl: finalImg
+        });
+        await logStoreAudit(db, STORE_ID, "menu_edit", `Updated ${name} (${formatINR(price)})`, currentActor);
+        editModal.classList.remove("open");
+        showToast("Item updated!", "success");
+      } catch (err) { showToast("Update failed: " + err.message, "error"); }
+      finally { btn.disabled = false; btn.textContent = "💾 Save Item Changes"; }
+    };
+
+    function fillSettingsForm() {
+      setLogoData = ""; setBannerData = "";
+      document.getElementById("setLogoFile").value = "";
+      document.getElementById("setBannerFile").value = "";
+      document.getElementById("setStoreName").value = settings.storeName || "";
+      document.getElementById("setTagline").value = settings.tagline || "";
+      document.getElementById("setAddress").value = settings.address || "";
+      document.getElementById("setPhone").value = settings.phone || "";
+      document.getElementById("setUpi").value = settings.upiId || "";
+      document.getElementById("setColor").value = settings.themeColor || "#c2410c";
+      document.getElementById("setDelFee").value = settings.deliveryFee ?? 20;
+      document.getElementById("setFreeAbove").value = settings.freeDeliveryAbove ?? 299;
+      document.getElementById("setLockMin").value = String(Math.min(5, Math.max(2, Number(settings.riderLockMinutes || 3))));
+      document.getElementById("setIsOpen").checked = settings.isOpen !== false;
+      document.getElementById("setReqPin").checked = settings.requireDeliveryPin !== false;
+      document.getElementById("setAllowNonVeg").checked = !!settings.allowNonVegFilter;
+      document.getElementById("setLogoUrl").value = (settings.logoUrl && !settings.logoUrl.startsWith("data:")) ? settings.logoUrl : "";
+      document.getElementById("setBannerUrl").value = (settings.bannerUrl && !settings.bannerUrl.startsWith("data:")) ? settings.bannerUrl : "";
+
+      const lp = document.getElementById("setLogoPrev");
+      if (settings.logoUrl) { lp.src = settings.logoUrl; lp.style.display = "block"; document.getElementById("clearLogoBtn").style.display = "inline-flex"; }
+      else { lp.style.display = "none"; document.getElementById("clearLogoBtn").style.display = "none"; }
+
+      const bp = document.getElementById("setBannerPrev");
+      if (settings.bannerUrl) { bp.src = settings.bannerUrl; bp.style.display = "block"; document.getElementById("clearBannerBtn").style.display = "inline-flex"; }
+      else { bp.style.display = "none"; document.getElementById("clearBannerBtn").style.display = "none"; }
+    }
+
+    document.getElementById("settingsForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("saveSettingsBtn");
+      btn.disabled = true; btn.textContent = "Saving...";
+      try {
+        let logoUrl = settings.logoUrl || "";
+        const pastedLogo = document.getElementById("setLogoUrl").value.trim();
+        if (setLogoData === "__CLEAR__") logoUrl = "";
+        else if (setLogoData) logoUrl = setLogoData;
+        else if (pastedLogo) logoUrl = pastedLogo;
+
+        let bannerUrl = settings.bannerUrl || "";
+        const pastedBanner = document.getElementById("setBannerUrl").value.trim();
+        if (setBannerData === "__CLEAR__") bannerUrl = "";
+        else if (setBannerData) bannerUrl = setBannerData;
+        else if (pastedBanner) bannerUrl = pastedBanner;
+
+        await setDoc(doc(db, "stores", STORE_ID, "settings", "config"), {
+          storeName: document.getElementById("setStoreName").value.trim(),
+          tagline: document.getElementById("setTagline").value.trim(),
+          address: document.getElementById("setAddress").value.trim(),
+          phone: document.getElementById("setPhone").value.trim(),
+          upiId: document.getElementById("setUpi").value.trim(),
+          themeColor: document.getElementById("setColor").value || "#c2410c",
+          logoUrl, bannerUrl,
+          deliveryFee: Math.max(0, Number(document.getElementById("setDelFee").value || 0)),
+          freeDeliveryAbove: Math.max(0, Number(document.getElementById("setFreeAbove").value || 0)),
+          riderLockMinutes: Math.min(5, Math.max(2, Number(document.getElementById("setLockMin").value || 3))),
+          isOpen: document.getElementById("setIsOpen").checked,
+          requireDeliveryPin: document.getElementById("setReqPin").checked,
+          allowNonVegFilter: document.getElementById("setAllowNonVeg").checked
+        }, { merge: true });
+
+        await logStoreAudit(db, STORE_ID, "settings_saved", "Updated store branding & operational settings", currentActor);
+        markSettingsDirty(false);
+        showToast("Cafe photos & settings saved live!", "success");
+      } catch (err) { showToast("Save settings failed: " + err.message, "error"); }
+      finally { btn.disabled = false; btn.textContent = "💾 Save Branding & Settings"; }
+    };
+
+    document.getElementById("addUserForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("createUserBtn");
+      btn.disabled = true; btn.textContent = "Creating...";
+      let secApp = null, createdUser = null;
+      try {
+        secApp = initializeApp(firebaseConfig, "StaffCreator_" + Date.now());
+        const secAuth = getAuth(secApp);
+        const email = document.getElementById("uEmail").value.trim();
+        const name = document.getElementById("uName").value.trim();
+        const role = document.getElementById("uRole").value;
+        const cred = await createUserWithEmailAndPassword(secAuth, email, document.getElementById("uPass").value);
+        createdUser = cred.user;
+
+        await setDoc(doc(db, "stores", STORE_ID, "users", cred.user.uid), {
+          name, phone: document.getElementById("uPhone").value.trim(),
+          role, email, active: true, online: true, createdAt: serverTimestamp()
+        });
+        createdUser = null;
+        await signOut(secAuth);
+        await logStoreAudit(db, STORE_ID, "team_add", `Added ${name} (${role}) — ${email}`, currentActor);
+        e.target.reset();
+        showToast("Account created!", "success");
+      } catch (err) {
+        if (createdUser) await createdUser.delete().catch(() => {});
+        showToast("Error: " + err.message, "error");
+      } finally {
+        if (secApp) await deleteApp(secApp).catch(() => {});
+        btn.disabled = false; btn.textContent = "Create Account";
+      }
+    };
+
+    const teamModal = document.getElementById("teamModal");
+    document.getElementById("closeTeamModal").onclick = () => teamModal.classList.remove("open");
+
+    function renderTeam() {
+      document.getElementById("teamBody").innerHTML = users.map(u => {
+        const role = String(u.role || "staff");
+        const isSelf = u.id === currentUserUid;
+        return `
+        <tr>
+          <td><strong>${escapeHtml(u.name || "Member")}</strong>${isSelf ? ' <span class="badge b-blue">You</span>' : ""}</td>
+          <td><span class="badge ${role === "owner" ? "b-orange" : role === "staff" ? "b-blue" : "b-green"}">${escapeHtml(role.toUpperCase())}</span></td>
+          <td>${escapeHtml(u.email || "—")}<div style="font-size:11.5px;color:var(--muted);">${escapeHtml(u.phone || "")}</div></td>
+          <td>${u.active === false ? '<span class="badge b-red">Disabled</span>' : '<span class="badge b-green">Active</span>'}</td>
+          <td>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="btn btn-ghost btn-sm" data-edit-u="${u.id}">✏️ Edit</button>
+              ${u.email ? `<button class="btn btn-blue btn-sm" data-reset-u="${u.id}" title="Send Password Reset Email">🔑 Reset</button>` : ""}
+              ${role !== "owner" && !isSelf ? `<button class="btn ${u.active === false ? "btn-green" : "btn-red"} btn-sm" data-tu="${u.id}">${u.active === false ? "Enable" : "Disable"}</button>` : ""}
+              ${role !== "owner" && !isSelf ? `<button class="btn btn-red btn-sm" data-del-u="${u.id}" title="Remove Access">🗑️</button>` : ""}
+            </div>
+          </td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--muted);">No team members yet.</td></tr>`;
+
+      document.querySelectorAll("[data-tu]").forEach(b => b.onclick = async () => {
+        const u = users.find(x => x.id === b.dataset.tu);
+        if (!u) return;
+        b.disabled = true;
+        try {
+          const nextActive = u.active === false;
+          await updateDoc(doc(db, "stores", STORE_ID, "users", u.id), { active: nextActive });
+          await logStoreAudit(db, STORE_ID, "team_status", `${u.name}: ${nextActive ? "Enabled" : "Disabled"}`, currentActor);
+        } catch (err) { showToast("Status update failed: " + err.message, "error"); }
+        finally { b.disabled = false; }
+      });
+
+      document.querySelectorAll("[data-reset-u]").forEach(b => b.onclick = async () => {
+        const u = users.find(x => x.id === b.dataset.resetU);
+        if (!u?.email || !confirm(`${u.email} par Password Reset link bhejein?`)) return;
+        b.disabled = true;
+        try {
+          await sendPasswordResetEmail(auth, u.email);
+          showToast(`Reset email sent to ${u.email}`, "success");
+        } catch (err) { showToast("Reset failed: " + err.message, "error"); }
+        finally { b.disabled = false; }
+      });
+
+      document.querySelectorAll("[data-del-u]").forEach(b => b.onclick = async () => {
+        const u = users.find(x => x.id === b.dataset.delU);
+        if (!u || !confirm(`Remove "${u.name}" from store team? Unka panel access turant band ho jayega.`)) return;
+        b.disabled = true;
+        try {
+          await deleteDoc(doc(db, "stores", STORE_ID, "users", u.id));
+          await logStoreAudit(db, STORE_ID, "team_remove", `Removed ${u.name} (${u.email || u.id})`, currentActor);
+          showToast("Team member removed", "info");
+        } catch (err) { showToast("Remove failed: " + err.message, "error"); b.disabled = false; }
+      });
+
+      document.querySelectorAll("[data-edit-u]").forEach(b => b.onclick = () => {
+        const u = users.find(x => x.id === b.dataset.editU);
+        if (!u) return;
+        document.getElementById("editTeamId").value = u.id;
+        document.getElementById("editTeamName").value = u.name || "";
+        document.getElementById("editTeamPhone").value = u.phone || "";
+        const roleSel = document.getElementById("editTeamRole");
+        roleSel.value = u.role || "staff";
+        roleSel.disabled = u.id === currentUserUid;
+        teamModal.classList.add("open");
+      });
+    }
+
+    document.getElementById("editTeamForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("saveTeamBtn");
+      btn.disabled = true; btn.textContent = "Saving...";
+      try {
+        const id = document.getElementById("editTeamId").value;
+        const payload = {
+          name: document.getElementById("editTeamName").value.trim(),
+          phone: document.getElementById("editTeamPhone").value.trim()
+        };
+        if (id !== currentUserUid) payload.role = document.getElementById("editTeamRole").value;
+        await updateDoc(doc(db, "stores", STORE_ID, "users", id), payload);
+        await logStoreAudit(db, STORE_ID, "team_edit", `Updated member ${payload.name}`, currentActor);
+        teamModal.classList.remove("open");
+        showToast("Team member updated!", "success");
+      } catch (err) { showToast("Update failed: " + err.message, "error"); }
+      finally { btn.disabled = false; btn.textContent = "💾 Save Member"; }
+    };
+
+    // Union of active riders + any rider ID present in completed COD orders (fixes former-rider ledger drop bug)
+    function renderLedger() {
+      const riderMap = new Map();
+      users.filter(u => u.role === "rider").forEach(u => {
+        riderMap.set(u.id, { id: u.id, name: u.name || "Rider", former: false });
+      });
+      codOrders.forEach(o => {
+        if (o.lockedByRiderId && !riderMap.has(o.lockedByRiderId)) {
+          const userDoc = users.find(u => u.id === o.lockedByRiderId);
+          riderMap.set(o.lockedByRiderId, {
+            id: o.lockedByRiderId,
+            name: userDoc?.name || o.lockedByRiderName || "Former Rider",
+            former: true
+          });
+        }
+      });
+
+      const riders = Array.from(riderMap.values());
+      document.getElementById("ledgerBody").innerHTML = riders.map(r => {
+        const delCod = codOrders.filter(o => o.lockedByRiderId === r.id);
+        const pend = delCod.filter(o => !o.codSettled);
+        const pAmt = pend.reduce((s, o) => s + Number(o.total || 0), 0);
+        const sAmt = delCod.filter(o => o.codSettled).reduce((s, o) => s + Number(o.total || 0), 0);
+        return `<tr>
+          <td><strong>🛵 ${escapeHtml(r.name)}</strong>${r.former ? ' <span class="badge b-orange">Former/Other</span>' : ""}</td>
+          <td>${delCod.length}</td>
+          <td><strong style="color:${pAmt > 0 ? "var(--primary)" : "var(--green)"};">${formatINR(pAmt)}</strong>${pend.length ? `<div style="font-size:11px;color:var(--muted);">${pend.length} pending</div>` : ""}</td>
+          <td>${formatINR(sAmt)}</td>
+          <td>${pAmt > 0 ? `<button class="btn btn-green btn-sm" data-settle="${escapeHtml(r.id)}" data-rname="${escapeHtml(r.name)}">✅ Mark Settled</button>` : "All Clear"}</td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--muted);">No riders or COD deliveries yet.</td></tr>`;
+
+      document.querySelectorAll("[data-settle]").forEach(b => b.onclick = async () => {
+        const rid = b.dataset.settle;
+        const rName = b.dataset.rname || rid;
+        const pend = codOrders.filter(o => o.lockedByRiderId === rid && !o.codSettled);
+        const totalAmt = pend.reduce((s, o) => s + Number(o.total || 0), 0);
+        if (!pend.length || !confirm(`Settle ${pend.length} pending COD orders (${formatINR(totalAmt)}) for ${rName}?`)) return;
+        b.disabled = true; b.textContent = "Settling...";
+        try {
+          for (let i = 0; i < pend.length; i += 450) {
+            const batch = writeBatch(db);
+            pend.slice(i, i + 450).forEach(o => {
+              batch.update(doc(db, "stores", STORE_ID, "orders", o.id), {
+                codSettled: true,
+                paymentStatus: "paid",
+                settledBy: currentActor.name,
+                settledAt: serverTimestamp()
+              });
+            });
+            await batch.commit();
+          }
+          await logStoreAudit(db, STORE_ID, "cod_settled", `Settled ${pend.length} COD orders (${formatINR(totalAmt)}) for ${rName}`, currentActor);
+          showToast("COD Settled!", "success");
+        } catch (err) {
+          showToast("Settlement error: " + err.message, "error");
+          b.disabled = false; b.textContent = "✅ Mark Settled";
+        }
+      });
+    }
+
+    function renderAuditLogs() {
+      document.getElementById("auditLogBody").innerHTML = auditLogs.map(l => `
+        <tr>
+          <td style="white-space:nowrap;font-size:12px;color:var(--muted);">${l.createdAtMs ? `${formatDateShort(l.createdAtMs)} ${formatTime(l.createdAtMs)}` : "—"}</td>
+          <td><span class="badge b-blue">${escapeHtml(l.action || "")}</span></td>
+          <td style="font-size:12px;">${escapeHtml(l.actorName || l.actorEmail || "—")}</td>
+          <td style="font-size:12.5px;">${escapeHtml(l.details || "")}</td>
+        </tr>`).join("") || `<tr><td colspan="4" style="text-align:center;color:var(--muted);">No audit log entries yet.</td></tr>`;
+    }
+
+    function renderShareLinks() {
+      const base = getBaseUrl();
+      const links = [
+        ["🍽️ Customer Menu Link", `${base}index.html?store=${STORE_ID}`],
+        ["🍳 Staff Kitchen Panel", `${base}staff.html?store=${STORE_ID}`],
+        ["🛵 Delivery Boy Panel", `${base}rider.html?store=${STORE_ID}`]
+      ];
+      document.getElementById("linksList").innerHTML = links.map(([lbl, url]) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#faf6f2;padding:9px 12px;border-radius:10px;flex-wrap:wrap;">
+          <div style="min-width:0;flex:1;"><div style="font-size:12px;font-weight:800;">${lbl}</div><div style="font-size:11.5px;color:var(--muted);word-break:break-all;">${url}</div></div>
+          <button class="btn btn-ghost btn-sm" data-cp="${escapeHtml(url)}">📋 Copy</button>
+        </div>`).join("");
+      document.querySelectorAll("[data-cp]").forEach(b => b.onclick = async () => {
+        try { await navigator.clipboard.writeText(b.dataset.cp); showToast("Link copied!", "success"); }
+        catch { showToast("Copy failed", "error"); }
+      });
+      updateQrPreview();
+    }
+
+    function updateQrPreview() {
+      const base = getBaseUrl();
+      const tbl = document.getElementById("qrTableNum").value.trim();
+      const target = `${base}index.html?store=${STORE_ID}${tbl ? "&table=" + encodeURIComponent(tbl) : ""}`;
+      const localPng = generateLocalQrDataUrl(target, 320);
+      if (localPng) {
+        document.getElementById("storeQrImg").src = localPng;
+        const dl = document.getElementById("dlStoreQr");
+        dl.href = localPng;
+        dl.download = `${STORE_ID}${tbl ? "-table-" + tbl : ""}-menu-qr.png`;
+      }
+    }
+    document.getElementById("genQrBtn").onclick = updateQrPreview;
+
+    // Formula-injection-safe CSV export
+    document.getElementById("exportCsvBtn").onclick = () => {
+      if (!orders.length) return showToast("Export karne ke liye koi orders nahi hain", "info");
+      const headers = ["OrderNumber", "Date", "Customer", "Phone", "Type", "TableNo", "Address", "OrderNote", "Items", "Payment", "PaymentStatus", "UpiRef", "Total", "Status", "Rider", "Verification", "CODSettled"];
+      const rows = orders.map(o => {
+        const itemsTxt = Array.isArray(o.items)
+          ? o.items.map(it => `${it.qty ?? it.quantity ?? 1}x ${it.name || ""}`).join("; ")
+          : "";
+        return [
+          o.orderNumber || o.id,
+          o.createdAtMs ? new Date(o.createdAtMs).toLocaleString("en-IN") : "",
+          o.customerName || "",
+          o.customerPhone || "",
+          o.orderType || "",
+          o.tableNo || o.tableNumber || o.table || "",
+          o.address || "",
+          o.orderNote || "",
+          itemsTxt,
+          o.paymentMode || "",
+          o.paymentStatus || "",
+          o.upiRef || o.utr || "",
+          o.total ?? 0,
+          o.status || "",
+          o.lockedByRiderName || "",
+          o.verificationMethod || "",
+          o.codSettled ? "Yes" : "No"
+        ].map(csvSafeCell).join(",");
+      });
+      const blob = new Blob([[headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${STORE_ID}-orders-${activeRange}-${getLocalDateStr()}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+  </script>
+</body>
+</html>

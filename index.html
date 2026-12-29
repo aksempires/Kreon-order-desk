@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Online Ordering — Order Desk</title>
+  <meta name="theme-color" content="#78350f" />
+  <meta name="description" content="Browse the live menu and place your order online." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
+  <style>
+    :root {
+      --bg: #f7f4ef;
+      --surface: #ffffff;
+      --primary: #b45309;
+      --primary-dark: #78350f;
+      --primary-soft: #fef3c7;
+      --ink: #1f1611;
+      --muted: #6b5b52;
+      --border: #ecdcd1;
+      --green: #15803d;
+      --red: #b91c1c;
+      --blue: #1d4ed8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body { background: radial-gradient(ellipse at top, #fffaf2 0%, var(--bg) 55%); color: var(--ink); padding-bottom: 110px; }
+    button, input, textarea { transition: border-color .18s ease, background .18s ease, transform .12s ease, box-shadow .18s ease; }
+    button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+    button:active { transform: scale(.98); }
+    .item-card { transition: transform .18s ease, box-shadow .18s ease; }
+    .item-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(80,45,15,.08); }
+    .cart-bar { backdrop-filter: blur(14px); }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+
+    /* Hero Banner */
+    .hero {
+      position: relative; overflow: hidden;
+      background: linear-gradient(135deg, #1f140e 0%, var(--primary-dark) 60%, var(--primary) 100%);
+      color: #fff; border-bottom-left-radius: 24px; border-bottom-right-radius: 24px;
+      box-shadow: 0 10px 28px rgba(31,20,14,.22);
+    }
+    .hero-banner-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .34; display: none; }
+    .hero-overlay { position: relative; z-index: 2; padding: 20px 16px 22px; background: linear-gradient(180deg, rgba(15,10,8,.35) 0%, rgba(15,10,8,.72) 100%); }
+    .wrap { max-width: 760px; margin: 0 auto; }
+    .brand-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .brand-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .cafe-logo { width: 56px; height: 56px; border-radius: 15px; object-fit: cover; flex-shrink: 0; border: 2px solid rgba(255,255,255,.55); background: rgba(255,255,255,.15); display: none; }
+    .brand-title { font-size: 21px; font-weight: 800; letter-spacing: -.3px; line-height: 1.2; }
+    .brand-tag { font-size: 12px; color: #fde68a; margin-top: 2px; font-weight: 600; }
+    .brand-sub { font-size: 11.5px; color: #f3e8e0; margin-top: 3px; opacity: .9; }
+    .hero-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+    .status-pill { font-size: 11.5px; font-weight: 700; padding: 5px 11px; border-radius: 999px; white-space: nowrap; }
+    .pill-open { background: #16a34a; color: #fff; }
+    .pill-closed { background: #dc2626; color: #fff; }
+    .hist-pill { background: rgba(255,255,255,.18); color: #fff; border: 1px solid rgba(255,255,255,.3); padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .table-chip { display: inline-block; margin-top: 10px; background: rgba(255,255,255,.18); padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #fef3c7; }
+
+    .container { max-width: 760px; margin: 0 auto; padding: 14px; }
+    .closed-banner { display: none; background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; border-radius: 14px; padding: 11px 14px; margin-bottom: 14px; font-size: 13px; font-weight: 700; text-align: center; }
+    .auth-warn { display: none; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; border-radius: 14px; padding: 10px 14px; margin-bottom: 14px; font-size: 12.5px; font-weight: 700; }
+    .paused-box { background: #fff; border: 1.5px solid var(--border); border-radius: 20px; padding: 34px 20px; text-align: center; margin-top: 24px; }
+
+    /* Live Tracking Cards */
+    .track-card { background: #fff; border: 2px solid var(--primary); border-radius: 18px; padding: 16px; margin-bottom: 14px; box-shadow: 0 8px 22px rgba(0,0,0,.08); }
+    .track-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .track-id { font-weight: 800; font-size: 15px; color: var(--primary-dark); }
+    .badge { font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+    .b-orange { background: #ffedd5; color: #9a3412; }
+    .b-blue { background: #dbeafe; color: #1d4ed8; }
+    .b-green { background: #dcfce7; color: #15803d; }
+    .b-red { background: #fee2e2; color: #b91c1c; }
+
+    .stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 14px 0 10px; }
+    .step { text-align: center; font-size: 11px; color: var(--muted); font-weight: 600; }
+    .step .dot { width: 24px; height: 24px; border-radius: 50%; margin: 0 auto 5px; background: #eee; color: #999; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; }
+    .step.done .dot { background: var(--green); color: #fff; }
+    .step.active .dot { background: var(--primary); color: #fff; box-shadow: 0 0 0 4px var(--primary-soft); }
+    .step.done, .step.active { color: var(--ink); }
+
+    .timing-bar {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding: 9px 10px;
+      background: #faf6f2; border: 1px solid var(--border); border-radius: 12px; font-size: 11.5px;
+    }
+    .time-pill {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px;
+      background: #fff; border: 1px solid var(--border); font-weight: 700; color: var(--ink);
+    }
+    .time-pill.approved { background: #dcfce7; border-color: #86efac; color: #14532d; }
+    .time-pill.eta { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+
+    /* Live Rider GPS Map */
+    .live-map-wrap {
+      margin-top: 10px; border: 1.5px solid #86efac; border-radius: 14px; overflow: hidden; background: #f0fdf4;
+    }
+    .live-map-head {
+      padding: 8px 11px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+      font-size: 12px; font-weight: 700; color: #14532d; background: #dcfce7;
+    }
+    .live-pulse {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #16a34a;
+      box-shadow: 0 0 0 3px rgba(22,163,74,.3); margin-right: 5px;
+    }
+    .live-pulse.stale { background: #d97706; box-shadow: 0 0 0 3px rgba(217,119,6,.3); }
+    .live-map-canvas { width: 100%; height: 225px; z-index: 1; }
+    .live-map-foot {
+      padding: 7px 11px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+      font-size: 11.5px; color: #166534; background: #f0fdf4;
+    }
+    .eta-disclaimer {
+      padding: 5px 11px; font-size: 10.5px; color: #475569; background: #f8fafc; border-top: 1px solid #e2e8f0;
+    }
+    .map-emoji-pin {
+      display: flex; align-items: center; justify-content: center; width: 34px; height: 34px;
+      border-radius: 50%; background: #fff; border: 2.5px solid var(--primary); font-size: 18px;
+      box-shadow: 0 4px 12px rgba(0,0,0,.25);
+    }
+    .map-emoji-pin.rider { border-color: #16a34a; background: #f0fdf4; }
+    .map-emoji-pin.cust { border-color: #1d4ed8; background: #eff6ff; }
+
+    .pin-box { background: linear-gradient(135deg, #fff7ed, #ffedd5); border: 1.5px dashed var(--primary); border-radius: 14px; padding: 12px; text-align: center; margin-top: 10px; }
+    .pin-digits { display: flex; justify-content: center; gap: 8px; margin: 8px 0 6px; }
+    .pin-digit { width: 40px; height: 46px; background: #fff; border: 2px solid var(--primary); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; }
+
+    /* Search, Diet Filter & Categories */
+    .search-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .search-box { flex: 1; padding: 11px 14px; border: 1.5px solid var(--border); border-radius: 14px; font-size: 14px; background: #fff; outline: none; }
+    .search-box:focus { border-color: var(--primary); }
+    .diet-bar { display: none; gap: 8px; margin-bottom: 10px; }
+    .diet-btn { padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--border); background: #fff; font-size: 12px; font-weight: 700; cursor: pointer; color: var(--muted); }
+    .diet-btn.active { border-color: var(--ink); background: var(--ink); color: #fff; }
+    .cat-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
+    .cat-bar::-webkit-scrollbar { display: none; }
+    .cat-btn { padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--border); background: #fff; font-size: 12.5px; font-weight: 700; color: var(--muted); cursor: pointer; white-space: nowrap; }
+    .cat-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Menu Grid */
+    .menu-grid { display: grid; grid-template-columns: 1fr; gap: 11px; margin-top: 8px; }
+    @media (min-width: 620px) { .menu-grid { grid-template-columns: 1fr 1fr; } }
+    .item-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 12px; display: flex; justify-content: space-between; align-items: stretch; gap: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.03); }
+    .item-card.oos { opacity: .55; background: #f8f5f2; }
+    .item-info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+    .diet-dot { display: inline-flex; width: 14px; height: 14px; border: 1.5px solid #15803d; border-radius: 3px; align-items: center; justify-content: center; margin-right: 5px; vertical-align: middle; }
+    .diet-dot::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #15803d; }
+    .diet-dot.nonveg { border-color: #b91c1c; }
+    .diet-dot.nonveg::after { background: #b91c1c; }
+
+    .item-name { font-size: 14.5px; font-weight: 700; line-height: 1.3; }
+    .item-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .item-price { font-size: 15.5px; font-weight: 800; color: var(--primary-dark); margin-top: 8px; }
+    .pop-tag { font-size: 10px; font-weight: 800; background: #fef3c7; color: #b45309; padding: 2px 7px; border-radius: 6px; margin-left: 4px; }
+
+    .item-media-col { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0; width: 92px; }
+    .item-photo { width: 90px; height: 78px; border-radius: 12px; object-fit: cover; border: 1px solid var(--border); background: #f5ede7; }
+
+    .add-btn { width: 100%; background: var(--primary-soft); color: var(--primary-dark); border: 1.5px solid var(--primary); padding: 6px 10px; border-radius: 10px; font-weight: 800; font-size: 12.5px; cursor: pointer; }
+    .qty-ctrl { width: 100%; display: inline-flex; align-items: center; justify-content: space-between; background: var(--primary); color: #fff; border-radius: 10px; overflow: hidden; }
+    .qty-ctrl button { background: transparent; color: #fff; border: none; width: 28px; height: 30px; font-size: 16px; font-weight: 800; cursor: pointer; }
+    .qty-ctrl span { font-weight: 800; font-size: 13px; }
+
+    .modal-qty { display: inline-flex; align-items: center; gap: 2px; background: #f5ede7; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .modal-qty button { border: none; background: transparent; width: 26px; height: 26px; font-size: 15px; font-weight: 800; color: var(--primary-dark); cursor: pointer; }
+    .modal-qty span { min-width: 20px; text-align: center; font-size: 12.5px; font-weight: 800; }
+
+    /* Cart Bar & Modals */
+    .cart-bar { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); width: calc(100% - 28px); max-width: 732px; background: rgba(31,22,17,.94); color: #fff; border-radius: 16px; padding: 13px 16px; display: none; justify-content: space-between; align-items: center; box-shadow: 0 12px 30px rgba(0,0,0,.3); z-index: 50; cursor: pointer; }
+    .cart-bar.show { display: flex; }
+    .cart-bar-cta { background: var(--primary); color: #fff; padding: 8px 16px; border-radius: 10px; font-weight: 800; font-size: 13.5px; }
+
+    .modal-bg { position: fixed; inset: 0; background: rgba(15,10,8,.62); z-index: 100; display: none; align-items: flex-end; justify-content: center; }
+    .modal-bg.open { display: flex; }
+    .modal { background: #fff; width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; border-top-left-radius: 24px; border-top-right-radius: 24px; padding: 20px 18px 26px; }
+    @media (min-width: 600px) { .modal-bg { align-items: center; padding: 16px; } .modal { border-radius: 22px; } }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .close-btn { background: #f3ece7; border: none; width: 32px; height: 32px; border-radius: 50%; font-size: 18px; cursor: pointer; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+    .field input, .field textarea { width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 12px; font-size: 14px; outline: none; }
+    .field input:focus, .field textarea:focus { border-color: var(--primary); }
+    .type-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .type-opt { padding: 10px 6px; border: 1.5px solid var(--border); border-radius: 12px; text-align: center; font-size: 12.5px; font-weight: 700; cursor: pointer; background: #fff; }
+    .type-opt.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-dark); }
+    .gps-btn { width: 100%; padding: 10px; border-radius: 11px; border: 1.5px dashed var(--primary); background: #fff7ed; color: var(--primary-dark); font-weight: 700; font-size: 13px; cursor: pointer; margin-bottom: 8px; }
+    .gps-btn:disabled { opacity: .65; cursor: not-allowed; }
+    .upi-box { background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 14px; padding: 12px; text-align: center; margin-bottom: 12px; }
+    .upi-qr { width: 170px; height: 170px; margin: 8px auto; display: block; border-radius: 10px; border: 1px solid #e2e8f0; background: #fff; padding: 6px; object-fit: contain; }
+    .bill-box { background: #fdf8f4; border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin: 12px 0; font-size: 13.5px; }
+    .bill-row { display: flex; justify-content: space-between; margin-bottom: 5px; }
+    .bill-total { font-size: 16px; font-weight: 800; border-top: 1px dashed var(--border); padding-top: 8px; margin-top: 6px; }
+    .primary-btn { width: 100%; padding: 14px; background: var(--primary); color: #fff; border: none; border-radius: 14px; font-size: 15px; font-weight: 800; cursor: pointer; }
+    .primary-btn:disabled { opacity: .6; cursor: not-allowed; }
+    .small-btn { padding: 7px 12px; border-radius: 9px; border: 1px solid var(--border); background: #fff; font-size: 12px; font-weight: 700; cursor: pointer; color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+    .small-btn.danger { background: #fee2e2; border-color: #fecaca; color: var(--red); }
+    .empty-state { text-align: center; padding: 28px 16px; background: #fff; border: 1px dashed var(--border); border-radius: 16px; color: var(--muted); font-size: 13.5px; margin-top: 10px; }
+    .hist-item { border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 10px; background: #fdfaf7; }
+    footer { text-align: center; padding: 28px 14px 10px; font-size: 12px; color: var(--muted); }
+    footer a { color: var(--primary-dark); font-weight: 700; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <img id="heroBannerImg" class="hero-banner-img" alt="Cafe Banner" />
+    <div class="hero-overlay">
+      <div class="wrap">
+        <div class="brand-row">
+          <div class="brand-left">
+            <img id="cafeLogoImg" class="cafe-logo" alt="Logo" />
+            <div style="min-width:0;">
+              <div class="brand-title" id="storeName">Online Ordering</div>
+              <div class="brand-tag" id="storeTagline"></div>
+              <div class="brand-sub" id="storeAddress"></div>
+            </div>
+          </div>
+          <div class="hero-actions">
+            <span class="status-pill pill-open" id="openPill">● Open</span>
+            <button type="button" class="hist-pill" id="openHistoryBtn">🧾 My Orders</button>
+          </div>
+        </div>
+        <div id="tableBanner"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" id="mainContent">
+    <div id="authWarnBanner" class="auth-warn"></div>
+    <div id="closedBanner" class="closed-banner">🔴 Store abhi closed hai. Aap menu dekh sakte hain, lekin abhi order place nahi ho sakta.</div>
+    <div id="trackingContainer"></div>
+
+    <div class="search-row">
+      <input type="text" id="searchInput" class="search-box" placeholder="🔍 Search menu items..." />
+    </div>
+    <div class="diet-bar" id="dietBar">
+      <button type="button" class="diet-btn active" data-diet="all">All</button>
+      <button type="button" class="diet-btn" data-diet="veg">🟢 Pure Veg</button>
+      <button type="button" class="diet-btn" data-diet="nonveg">🔴 Non-Veg</button>
+    </div>
+    <div class="cat-bar" id="catBar"></div>
+
+    <div id="menuStatus" style="text-align:center;padding:28px;color:var(--muted);font-size:13.5px;">Loading live menu...</div>
+    <div class="menu-grid" id="menuGrid"></div>
+  </main>
+
+  <main class="container" id="pausedContent" style="display:none;">
+    <div class="paused-box">
+      <div style="font-size:40px;margin-bottom:8px;">⏸️</div>
+      <h2 id="pausedTitle" style="font-size:20px;font-weight:800;margin-bottom:6px;">Online Ordering Temporarily Unavailable</h2>
+      <p id="pausedDesc" style="font-size:13.5px;color:var(--muted);">Yeh store abhi online orders accept nahi kar raha hai. Kripya store par direct contact karein.</p>
+    </div>
+  </main>
+
+  <footer>
+    <div>Crafted by <a href="https://aksempires.github.io/Kreon/" target="_blank" rel="noopener">Kreon</a></div>
+    <div style="margin-top:3px;font-size:11px;opacity:.85;">AKS TECHNOLOGY | An AKS EMPIRE Venture</div>
+  </footer>
+
+  <!-- Floating Cart Bar -->
+  <div class="cart-bar" id="cartBar" role="button" tabindex="0" aria-label="Open checkout">
+    <div>
+      <div style="font-size:12px;color:#fed7aa;font-weight:600;" id="cartSummaryTop">0 Items</div>
+      <div style="font-size:16px;font-weight:800;" id="cartSummaryPrice">₹0</div>
+    </div>
+    <div class="cart-bar-cta">Checkout →</div>
+  </div>
+
+  <!-- Checkout Modal -->
+  <div class="modal-bg" id="checkoutModal" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="checkoutTitle" style="font-size:18px;font-weight:800;">Complete Your Order</h3>
+        <button type="button" class="close-btn" id="closeModal" aria-label="Close checkout">×</button>
+      </div>
+
+      <div id="cartItemsList" style="margin-bottom:12px;"></div>
+      <div id="cartLimitHint" style="display:none;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;border-radius:10px;padding:8px 10px;font-size:12px;font-weight:700;margin-bottom:10px;"></div>
+
+      <div class="type-grid">
+        <button type="button" class="type-opt active" data-type="delivery">🛵 Delivery</button>
+        <button type="button" class="type-opt" data-type="pickup">🛍️ Pickup</button>
+        <button type="button" class="type-opt" data-type="dinein">🍽️ Dine-In</button>
+      </div>
+
+      <div class="field"><label>Your Name *</label><input type="text" id="custName" autocomplete="name" maxlength="80" placeholder="e.g. Amit Sharma" /></div>
+      <div class="field"><label>Mobile / WhatsApp Number *</label><input type="tel" id="custPhone" maxlength="16" autocomplete="tel" placeholder="10-digit mobile number" /></div>
+
+      <div id="deliveryFields">
+        <button type="button" class="gps-btn" id="gpsBtn">📍 Share My GPS Location (Optional — For Live Distance & Map)</button>
+        <div id="gpsStatus" style="font-size:11.5px;color:var(--green);font-weight:600;margin-bottom:8px;display:none;"></div>
+        <div class="field">
+          <label>Delivery Address / Landmark *</label>
+          <textarea id="custAddress" rows="2" maxlength="300" placeholder="Ward no., house/shop name, nearby landmark..."></textarea>
+        </div>
+      </div>
+
+      <div id="dineinFields" style="display:none;">
+        <div class="field"><label>Table Number *</label><input type="text" id="tableNoInput" maxlength="20" placeholder="e.g. Table 2" /></div>
+      </div>
+
+      <div class="field">
+        <label>Special Instructions / Note (Optional)</label>
+        <input type="text" id="orderNoteInput" maxlength="160" placeholder="e.g. Less spicy, no onion, cake message..." />
+      </div>
+
+      <div class="field">
+        <label>Payment Method</label>
+        <div class="type-grid" style="grid-template-columns:1fr 1fr;margin-bottom:0;">
+          <button type="button" class="type-opt active" data-pay="COD" id="codPayBtn">💵 Cash on Delivery</button>
+          <button type="button" class="type-opt" data-pay="UPI" id="upiPayBtn">📲 UPI Payment</button>
+        </div>
+      </div>
+
+      <div id="upiSection" class="upi-box" style="display:none;">
+        <div style="font-size:12.5px;font-weight:700;">Scan QR or Copy UPI ID to Pay <span id="upiAmtLabel">₹0</span></div>
+        <img id="upiQrImg" class="upi-qr" alt="UPI QR" />
+        <div style="display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <code id="upiIdText" style="background:#fff;padding:5px 10px;border-radius:8px;border:1px solid #cbd5e1;font-weight:700;"></code>
+          <button type="button" class="small-btn" id="copyUpiBtn">📋 Copy UPI ID</button>
+          <button type="button" class="small-btn" id="downloadQrBtn">⬇️ Download QR</button>
+        </div>
+        <input type="text" id="upiRefInput" maxlength="40" placeholder="Optional: Last 4-12 digits of UPI UTR / Ref" style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12.5px;" />
+        <div style="font-size:11px;color:var(--muted);margin-top:6px;">Store owner will verify your UPI credit before marking payment confirmed.</div>
+      </div>
+
+      <div class="bill-box" id="billSummary"></div>
+      <button type="button" class="primary-btn" id="placeOrderBtn">Place Order Now</button>
+    </div>
+  </div>
+
+  <!-- Order History & Repeat Order Modal -->
+  <div class="modal-bg" id="historyModal" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="historyTitle" style="font-size:18px;font-weight:800;">🧾 My Order History</h3>
+        <button type="button" class="close-btn" id="closeHistoryModal" aria-label="Close history">×</button>
+      </div>
+      <div id="historyBody"><div style="text-align:center;color:var(--muted);padding:20px;font-size:13px;">Loading your recent orders...</div></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as fbCfg from "./firebase-config.js";
+    import {
+      OSM_TILE_URL, OSM_ATTRIBUTION, initNetworkBanner,
+      haversineKm, formatDistance, formatAgo, isGpsStale,
+      fetchApproxRoute, generateLocalQrDataUrl
+    } from "./app-utils.js";
+    import { signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+    import {
+      collection, doc, onSnapshot, writeBatch, updateDoc, getDocs,
+      serverTimestamp, query, where, orderBy, limit
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+    const {
+      db, auth, app, getStoreId, DEFAULT_SETTINGS, getSubscriptionState, applyThemeColor,
+      hashDeliveryPin, generatePinAndSalt, formatINR, buildWaLink, escapeHtml, showToast
+    } = fbCfg;
+    const USE_CLOUD_FUNCTIONS = Boolean(fbCfg.USE_CLOUD_FUNCTIONS);
+    const FUNCTIONS_REGION = fbCfg.FUNCTIONS_REGION || "asia-south1";
+    const MAX_DISTINCT_ITEMS = USE_CLOUD_FUNCTIONS ? 50 : 8;
+
+    initNetworkBanner();
+
+    const STORE_ID = getStoreId();
+    const validStoreId = Boolean(STORE_ID && String(STORE_ID).trim());
+    const params = new URLSearchParams(location.search);
+    const urlTable = params.get("table");
+
+    const CART_KEY = `krn_cart_${STORE_ID}`;
+    const TRACK_LIST_KEY = `krn_active_orders_${STORE_ID}`;
+    const LEGACY_TRACK_KEY = `krn_active_order_${STORE_ID}`;
+
+    let customerUid = null;
+    let authReady = false;
+    let settingsLoaded = false;
+    let storeLoaded = false;
+    let orderSubmitting = false;
+    let lastSubmitSig = "";
+    let lastSubmitTs = 0;
+
+    let settings = { ...DEFAULT_SETTINGS };
+    let storeMeta = null;
+    let menu = [];
+    let cart = {};
+    let activeCategory = "All";
+    let activeDiet = "all";
+    let orderType = urlTable ? "dinein" : "delivery";
+    let paymentMode = "COD";
+    let gpsCoords = null; // { lat, lng, acc }
+    let lastQrUri = "";
+    let lastQrDataUrl = "";
+    let trackedUnsubs = new Map();
+    let trackedOrdersData = new Map();
+    let liveMaps = new Map(); // orderId -> { map, riderMarker, custMarker, line, lastRouteKey }
+
+    const modal = document.getElementById("checkoutModal");
+    const historyModal = document.getElementById("historyModal");
+
+    function fmtClock(ms) {
+      if (!ms || !Number.isFinite(Number(ms))) return "";
+      return new Date(Number(ms)).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
+    }
+
+    function fmtDate(ms) {
+      if (!ms || !Number.isFinite(Number(ms))) return "";
+      return new Date(Number(ms)).toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+    }
+
+    // Load saved cart safely
+    try {
+      const savedCart = JSON.parse(localStorage.getItem(CART_KEY) || "{}");
+      if (savedCart && typeof savedCart === "object" && !Array.isArray(savedCart)) {
+        Object.entries(savedCart).forEach(([k, v]) => {
+          const n = Math.floor(Number(v));
+          if (k && Number.isInteger(n) && n > 0 && n <= 99) cart[k] = n;
+        });
+      }
+    } catch {}
+
+    function saveCart() {
+      try {
+        if (Object.keys(cart).length) localStorage.setItem(CART_KEY, JSON.stringify(cart));
+        else localStorage.removeItem(CART_KEY);
+      } catch {}
+    }
+
+    if (urlTable) {
+      document.getElementById("tableBanner").innerHTML = `<span class="table-chip">🍽️ Ordering for Table ${escapeHtml(urlTable)}</span>`;
+      document.getElementById("tableNoInput").value = urlTable;
+    }
+
+    try {
+      const savedCust = JSON.parse(localStorage.getItem("krn_cust_info") || "{}");
+      if (savedCust.name) document.getElementById("custName").value = savedCust.name;
+      if (savedCust.phone) document.getElementById("custPhone").value = savedCust.phone;
+      if (savedCust.address) document.getElementById("custAddress").value = savedCust.address;
+    } catch {}
+
+    function normalizePhone(raw) {
+      let digits = String(raw || "").replace(/\D/g, "");
+      if (digits.length === 12 && digits.startsWith("91")) digits = digits.slice(2);
+      else if (digits.length === 11 && digits.startsWith("0")) digits = digits.slice(1);
+      return digits;
+    }
+
+    function updateDietBarVisibility() {
+      const hasNonVeg = menu.some(i => i.veg === false);
+      const show = hasNonVeg || Boolean(settings.allowNonVegFilter);
+      document.getElementById("dietBar").style.display = show ? "flex" : "none";
+      if (!show && activeDiet !== "all") {
+        activeDiet = "all";
+        document.querySelectorAll(".diet-btn").forEach(x => x.classList.toggle("active", x.dataset.diet === "all"));
+      }
+    }
+
+    function showInvalidStore(msg) {
+      document.getElementById("mainContent").style.display = "none";
+      document.getElementById("pausedContent").style.display = "block";
+      document.getElementById("pausedTitle").textContent = "Store Not Found";
+      document.getElementById("pausedDesc").textContent = msg || "Invalid store link. Kripya sahi QR scan karein ya store link check karein.";
+      document.getElementById("cartBar").classList.remove("show");
+      modal.classList.remove("open");
+    }
+
+    // Ensure Anonymous Auth session for private order reads/writes & history
+    async function ensureCustomerAuth() {
+      if (!auth) return null;
+      if (auth.currentUser) {
+        customerUid = auth.currentUser.uid;
+        authReady = true;
+        return customerUid;
+      }
+      try {
+        const cred = await signInAnonymously(auth);
+        customerUid = cred.user.uid;
+        authReady = true;
+        document.getElementById("authWarnBanner").style.display = "none";
+        return customerUid;
+      } catch (err) {
+        console.error("Anonymous auth failed:", err);
+        const warn = document.getElementById("authWarnBanner");
+        warn.style.display = "block";
+        warn.textContent = "⚠️ Secure guest session start nahi ho paya. Store owner ko Firebase Console me 'Anonymous Sign-In' enable karna hoga.";
+        return null;
+      }
+    }
+
+    if (!validStoreId) {
+      showInvalidStore();
+    } else {
+      if (auth) {
+        onAuthStateChanged(auth, async (u) => {
+          if (u) {
+            customerUid = u.uid;
+            authReady = true;
+            subscribeActiveOrders();
+          } else {
+            await ensureCustomerAuth();
+            if (customerUid) subscribeActiveOrders();
+          }
+        });
+      }
+      initStoreListeners();
+    }
+
+    function initStoreListeners() {
+      onSnapshot(doc(db, "stores", STORE_ID), (snap) => {
+        storeLoaded = true;
+        storeMeta = snap.exists() ? snap.data() : null;
+        const sub = getSubscriptionState(storeMeta);
+        document.getElementById("mainContent").style.display = sub.active ? "block" : "none";
+        document.getElementById("pausedContent").style.display = sub.active ? "none" : "block";
+        if (!sub.active) {
+          document.getElementById("pausedTitle").textContent = "Online Ordering Temporarily Unavailable";
+          document.getElementById("pausedDesc").textContent = "Yeh store abhi online orders accept nahi kar raha hai. Kripya store par direct contact karein.";
+          document.getElementById("cartBar").classList.remove("show");
+          modal.classList.remove("open");
+        } else {
+          updateCartBar();
+        }
+      }, (err) => {
+        console.error("Store status read failed", err);
+        showToast("Store connection issue. Refresh karke try karein.", "error");
+      });
+
+      onSnapshot(doc(db, "stores", STORE_ID, "settings", "config"), (snap) => {
+        settingsLoaded = true;
+        if (snap.exists()) settings = { ...DEFAULT_SETTINGS, ...snap.data() };
+        document.title = `${settings.storeName || "Online Ordering"} — Online Order`;
+        document.getElementById("storeName").textContent = settings.storeName || "Online Ordering";
+        document.getElementById("storeTagline").textContent = settings.tagline || "";
+        document.getElementById("storeAddress").textContent = settings.address || "";
+        if (settings.themeColor) applyThemeColor(settings.themeColor);
+
+        const logoEl = document.getElementById("cafeLogoImg");
+        if (settings.logoUrl) { logoEl.src = settings.logoUrl; logoEl.style.display = "block"; }
+        else { logoEl.style.display = "none"; }
+
+        const bannerEl = document.getElementById("heroBannerImg");
+        if (settings.bannerUrl) { bannerEl.src = settings.bannerUrl; bannerEl.style.display = "block"; }
+        else { bannerEl.style.display = "none"; }
+
+        const isOpen = settings.isOpen !== false;
+        const pill = document.getElementById("openPill");
+        pill.textContent = isOpen ? "● Open Now" : "● Closed";
+        pill.className = "status-pill " + (isOpen ? "pill-open" : "pill-closed");
+        document.getElementById("closedBanner").style.display = isOpen ? "none" : "block";
+        document.getElementById("upiIdText").textContent = settings.upiId || "Not Configured";
+
+        updateDietBarVisibility();
+        renderMenu();
+        updateCartBar();
+        if (modal.classList.contains("open")) {
+          if (!isOpen) modal.classList.remove("open");
+          else updateBill();
+        }
+      }, (err) => {
+        console.error("Settings read failed", err);
+        showToast("Store settings load nahi hui.", "error");
+      });
+
+      onSnapshot(collection(db, "stores", STORE_ID, "menu"), (snap) => {
+        menu = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+          .filter(i => i && typeof i.name === "string" && i.name.trim() && Number.isFinite(Number(i.price)) && Number(i.price) >= 0)
+          .sort((a, b) => Number(a.sortOrder ?? 999) - Number(b.sortOrder ?? 999) || (a.name || "").localeCompare(b.name || ""));
+
+        let cartChanged = false;
+        Object.keys(cart).forEach(id => {
+          const found = menu.find(m => m.id === id);
+          if (!found || found.inStock === false) {
+            delete cart[id];
+            cartChanged = true;
+          }
+        });
+        if (cartChanged) {
+          saveCart();
+          if (modal.classList.contains("open")) {
+            showToast("Kuch items abhi Sold Out ho gaye hain aur cart se hata diye gaye.", "info");
+          }
+        }
+
+        const stEl = document.getElementById("menuStatus");
+        stEl.style.display = menu.length ? "none" : "block";
+        if (!menu.length) stEl.innerHTML = "Menu abhi setup ho raha hai. Thodi der baad check karein.";
+
+        updateDietBarVisibility();
+        renderCategories();
+        renderMenu();
+        updateCartBar();
+        if (modal.classList.contains("open")) {
+          if (!getCartItems().length) modal.classList.remove("open");
+          else updateBill();
+        }
+      }, (err) => {
+        console.error("Menu read failed", err);
+        const stEl = document.getElementById("menuStatus");
+        stEl.style.display = "block";
+        stEl.innerHTML = `
+          <div class="empty-state">
+            <div style="font-weight:800;color:var(--red);margin-bottom:6px;">Menu load nahi ho paya</div>
+            <div style="font-size:12.5px;margin-bottom:12px;">Apna internet check karein aur dubara try karein.</div>
+            <button type="button" class="small-btn" onclick="location.reload()">↻ Retry</button>
+          </div>`;
+      });
+    }
+
+    document.querySelectorAll(".diet-btn").forEach(b => {
+      b.onclick = () => {
+        activeDiet = b.dataset.diet;
+        document.querySelectorAll(".diet-btn").forEach(x => x.classList.toggle("active", x.dataset.diet === activeDiet));
+        renderMenu();
+      };
+    });
+
+    function renderCategories() {
+      const cats = ["All", ...new Set(menu.map(i => i.category || "Other"))];
+      if (!cats.includes(activeCategory)) activeCategory = "All";
+      const bar = document.getElementById("catBar");
+      bar.innerHTML = cats.map(c =>
+        `<button type="button" class="cat-btn ${c === activeCategory ? "active" : ""}" data-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`
+      ).join("");
+      bar.querySelectorAll(".cat-btn").forEach(btn => {
+        btn.onclick = () => { activeCategory = btn.dataset.cat; renderCategories(); renderMenu(); };
+      });
+    }
+
+    function renderMenu() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const filtered = menu.filter(item => {
+        const matchCat = activeCategory === "All" || (item.category || "Other") === activeCategory;
+        const matchDiet = activeDiet === "all" || (activeDiet === "veg" ? item.veg !== false : item.veg === false);
+        const matchQ = !q || (item.name || "").toLowerCase().includes(q) || (item.category || "").toLowerCase().includes(q);
+        return matchCat && matchDiet && matchQ;
+      });
+
+      const grid = document.getElementById("menuGrid");
+      if (menu.length && !filtered.length) {
+        grid.innerHTML = `
+          <div class="empty-state" style="grid-column:1/-1;">
+            <div style="font-weight:700;margin-bottom:8px;">Koi matching item nahi mila.</div>
+            <button type="button" class="small-btn" id="resetFiltersBtn">Reset Filters</button>
+          </div>`;
+        const rf = document.getElementById("resetFiltersBtn");
+        if (rf) rf.onclick = () => {
+          document.getElementById("searchInput").value = "";
+          activeCategory = "All"; activeDiet = "all";
+          document.querySelectorAll(".diet-btn").forEach(x => x.classList.toggle("active", x.dataset.diet === "all"));
+          renderCategories(); renderMenu();
+        };
+        return;
+      }
+
+      const isOpen = settings.isOpen !== false;
+      grid.innerHTML = filtered.map(item => {
+        const qty = cart[item.id] || 0;
+        const disabled = item.inStock === false || !isOpen;
+        const hasPhoto = Boolean(item.imageUrl);
+        return `
+          <div class="item-card ${item.inStock === false ? "oos" : ""}">
+            <div class="item-info">
+              <div>
+                <div class="item-name">
+                  <span class="diet-dot ${item.veg === false ? "nonveg" : ""}"></span>${escapeHtml(item.name)}
+                  ${item.popular ? `<span class="pop-tag">★ Popular</span>` : ""}
+                </div>
+                <div class="item-meta">${escapeHtml(item.category || "")}${item.inStock === false ? " · Out of Stock" : ""}</div>
+              </div>
+              <div class="item-price">${formatINR(Number(item.price))}</div>
+            </div>
+            <div class="item-media-col">
+              ${hasPhoto ? `<img src="${escapeHtml(item.imageUrl)}" class="item-photo" alt="${escapeHtml(item.name)}" loading="lazy" />` : ""}
+              ${disabled
+                ? `<span style="font-size:11.5px;font-weight:700;color:var(--muted);">${item.inStock === false ? "Sold Out" : "Closed"}</span>`
+                : qty > 0
+                  ? `<div class="qty-ctrl"><button type="button" data-dec="${item.id}" aria-label="Decrease quantity">−</button><span>${qty}</span><button type="button" data-inc="${item.id}" aria-label="Increase quantity">+</button></div>`
+                  : `<button type="button" class="add-btn" data-inc="${item.id}">+ ADD</button>`}
+            </div>
+          </div>`;
+      }).join("");
+
+      grid.querySelectorAll("[data-inc]").forEach(b => b.onclick = () => changeQty(b.dataset.inc, 1));
+      grid.querySelectorAll("[data-dec]").forEach(b => b.onclick = () => changeQty(b.dataset.dec, -1));
+    }
+
+    function changeQty(id, delta) {
+      const item = menu.find(m => m.id === id);
+      if (delta > 0 && (!item || item.inStock === false || settings.isOpen === false)) return;
+      const curQty = cart[id] || 0;
+      if (delta > 0 && curQty === 0) {
+        const distinctCount = getCartItems().length;
+        if (distinctCount >= MAX_DISTINCT_ITEMS) {
+          showToast(`Max ${MAX_DISTINCT_ITEMS} distinct items per order (aap har item ki quantity badha sakte hain).`, "error");
+          return;
+        }
+      }
+      const next = Math.max(0, Math.min(99, curQty + delta));
+      if (next <= 0) delete cart[id];
+      else cart[id] = next;
+      saveCart();
+      renderMenu();
+      updateCartBar();
+      if (modal.classList.contains("open")) {
+        if (!getCartItems().length) modal.classList.remove("open");
+        else updateBill();
+      }
+    }
+
+    function getCartItems() {
+      return Object.entries(cart).map(([id, qty]) => {
+        const item = menu.find(m => m.id === id);
+        return item && item.inStock !== false && Number.isFinite(Number(item.price)) && Number(item.price) >= 0 && qty > 0
+          ? { id: item.id, name: item.name, price: Number(item.price), qty }
+          : null;
+      }).filter(Boolean);
+    }
+
+    function updateCartBar() {
+      const subActive = getSubscriptionState(storeMeta).active;
+      const isOpen = settings.isOpen !== false;
+      const items = getCartItems();
+      const count = items.reduce((s, i) => s + i.qty, 0);
+      const sub = items.reduce((s, i) => s + i.price * i.qty, 0);
+      document.getElementById("cartBar").classList.toggle("show", count > 0 && subActive && isOpen);
+      document.getElementById("cartSummaryTop").textContent = `${count} Item${count > 1 ? "s" : ""} in Cart`;
+      document.getElementById("cartSummaryPrice").textContent = formatINR(sub);
+    }
+
+    function renderUpiQr(total) {
+      const qrImg = document.getElementById("upiQrImg");
+      const dlBtn = document.getElementById("downloadQrBtn");
+      const upiId = (settings.upiId || "").trim();
+      if (!upiId || !(total > 0)) {
+        lastQrUri = ""; lastQrDataUrl = "";
+        qrImg.style.display = "none";
+        dlBtn.style.display = "none";
+        return;
+      }
+      qrImg.style.display = "block";
+      dlBtn.style.display = "inline-flex";
+
+      const note = `${settings.storeName || "Order Desk"} Order`;
+      const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(settings.storeName || "Store")}&am=${total.toFixed(2)}&cu=INR&tn=${encodeURIComponent(note)}`;
+      if (upiUri === lastQrUri && lastQrDataUrl) return;
+      lastQrUri = upiUri;
+
+      const localPng = generateLocalQrDataUrl(upiUri, 260);
+      if (localPng) {
+        lastQrDataUrl = localPng;
+        qrImg.src = localPng;
+        return;
+      }
+      qrImg.style.display = "none";
+      dlBtn.style.display = "none";
+    }
+
+    function updateBill() {
+      const items = getCartItems();
+      const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
+      const baseFee = Number(settings.deliveryFee ?? 0);
+      const freeThreshold = Number(settings.freeDeliveryAbove ?? 0);
+      const isFreeDel = baseFee <= 0 || (freeThreshold > 0 && subtotal >= freeThreshold);
+      const deliveryFee = orderType === "delivery" ? (isFreeDel ? 0 : baseFee) : 0;
+      const total = subtotal + deliveryFee;
+
+      const limitHint = document.getElementById("cartLimitHint");
+      if (items.length > MAX_DISTINCT_ITEMS) {
+        limitHint.style.display = "block";
+        limitHint.textContent = `⚠️ Maximum ${MAX_DISTINCT_ITEMS} distinct items allowed per order. Kripya ${items.length - MAX_DISTINCT_ITEMS} item remove karein.`;
+      } else {
+        limitHint.style.display = "none";
+      }
+
+      document.getElementById("cartItemsList").innerHTML = items.map(i => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f1e6de;font-size:13.5px;">
+          <div style="flex:1;min-width:0;">
+            <div style="font-weight:700;line-height:1.25;">${escapeHtml(i.name)}</div>
+            <div style="font-size:11.5px;color:var(--muted);">${formatINR(i.price)} each</div>
+          </div>
+          <div class="modal-qty">
+            <button type="button" data-mdec="${i.id}" aria-label="Decrease">−</button>
+            <span>${i.qty}</span>
+            <button type="button" data-minc="${i.id}" aria-label="Increase">+</button>
+          </div>
+          <span style="font-weight:800;min-width:56px;text-align:right;">${formatINR(i.price * i.qty)}</span>
+        </div>`).join("");
+
+      document.querySelectorAll("[data-minc]").forEach(b => b.onclick = () => changeQty(b.dataset.minc, 1));
+      document.querySelectorAll("[data-mdec]").forEach(b => b.onclick = () => changeQty(b.dataset.mdec, -1));
+
+      const freeTag = (baseFee > 0 && freeThreshold > 0 && subtotal >= freeThreshold)
+        ? ` (Free above ${formatINR(freeThreshold)})` : "";
+
+      document.getElementById("billSummary").innerHTML = `
+        <div class="bill-row"><span>Items Subtotal</span><span>${formatINR(subtotal)}</span></div>
+        ${orderType === "delivery" ? `<div class="bill-row"><span>Delivery Fee${freeTag}</span><span>${deliveryFee ? formatINR(deliveryFee) : "FREE"}</span></div>` : ""}
+        <div class="bill-row bill-total"><span>Total Payable</span><span>${formatINR(total)}</span></div>`;
+
+      document.getElementById("upiAmtLabel").textContent = formatINR(total);
+      if (paymentMode === "UPI" && modal.classList.contains("open")) {
+        renderUpiQr(total);
+      }
+      return { items, subtotal, deliveryFee, total };
+    }
+
+    document.getElementById("searchInput").oninput = renderMenu;
+    function openCheckout() {
+      if (!getCartItems().length) return showToast("Cart is empty", "info");
+      syncOrderTypeUI();
+      modal.classList.add("open");
+      updateBill();
+    }
+    document.getElementById("cartBar").onclick = openCheckout;
+    document.getElementById("cartBar").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openCheckout(); } };
+    document.getElementById("closeModal").onclick = () => modal.classList.remove("open");
+    modal.addEventListener("click", e => { if (e.target === modal) modal.classList.remove("open"); });
+
+    document.getElementById("closeHistoryModal").onclick = () => historyModal.classList.remove("open");
+    historyModal.addEventListener("click", e => { if (e.target === historyModal) historyModal.classList.remove("open"); });
+    document.getElementById("openHistoryBtn").onclick = () => openOrderHistory();
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        modal.classList.remove("open");
+        historyModal.classList.remove("open");
+      }
+    });
+
+    function syncOrderTypeUI() {
+      document.querySelectorAll("[data-type]").forEach(b => b.classList.toggle("active", b.dataset.type === orderType));
+      document.getElementById("deliveryFields").style.display = orderType === "delivery" ? "block" : "none";
+      document.getElementById("dineinFields").style.display = orderType === "dinein" ? "block" : "none";
+      document.getElementById("codPayBtn").textContent = orderType === "delivery" ? "💵 Cash on Delivery" : "💵 Pay at Counter";
+      updateBill();
+    }
+    document.querySelectorAll("[data-type]").forEach(b => b.onclick = () => { orderType = b.dataset.type; syncOrderTypeUI(); });
+    document.querySelectorAll("[data-pay]").forEach(b => b.onclick = () => {
+      paymentMode = b.dataset.pay;
+      document.querySelectorAll("[data-pay]").forEach(x => x.classList.toggle("active", x.dataset.pay === paymentMode));
+      document.getElementById("upiSection").style.display = paymentMode === "UPI" ? "block" : "none";
+      if (paymentMode === "UPI") updateBill();
+    });
+
+    document.getElementById("copyUpiBtn").onclick = async () => {
+      const upiId = (settings.upiId || "").trim();
+      if (!upiId) return showToast("UPI ID set nahi hai", "error");
+      try { await navigator.clipboard.writeText(upiId); showToast("UPI ID copied!", "success"); }
+      catch { showToast("Copy failed", "error"); }
+    };
+
+    document.getElementById("downloadQrBtn").onclick = () => {
+      if (!lastQrDataUrl) return showToast("QR ready nahi hai", "error");
+      const a = document.createElement("a");
+      a.href = lastQrDataUrl;
+      a.download = `${STORE_ID || "store"}-upi-qr.png`;
+      a.click();
+    };
+
+    document.getElementById("gpsBtn").onclick = () => {
+      if (!navigator.geolocation) return showToast("GPS not supported in this browser", "error");
+      const btn = document.getElementById("gpsBtn");
+      btn.disabled = true;
+      btn.textContent = "⏳ Requesting GPS Permission...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          gpsCoords = {
+            lat: Number(pos.coords.latitude.toFixed(6)),
+            lng: Number(pos.coords.longitude.toFixed(6)),
+            acc: Math.round(pos.coords.accuracy || 0)
+          };
+          btn.disabled = false;
+          btn.textContent = `✅ GPS Pinned (±${gpsCoords.acc}m) — Tap to Refresh`;
+          const st = document.getElementById("gpsStatus");
+          st.style.display = "block";
+          st.textContent = `Pinned: ${gpsCoords.lat}, ${gpsCoords.lng} (Accuracy ±${gpsCoords.acc}m — shared only with store & assigned rider)`;
+        },
+        (err) => {
+          btn.disabled = false;
+          btn.textContent = "📍 Share My GPS Location (Optional — For Live Distance & Map)";
+          showToast(err.code === 1 ? "GPS permission denied — poora address type karein." : "GPS signal nahi mila — address type karke order karein.", "error");
+        },
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 10000 }
+      );
+    };
+
+    document.getElementById("placeOrderBtn").onclick = async () => {
+      if (orderSubmitting) return showToast("Order already submitting. Please wait.", "error");
+      if (!navigator.onLine) return showToast("You are offline. Reconnect internet to place order.", "error");
+      if (!validStoreId || !storeLoaded || !settingsLoaded) return showToast("Store setup is still loading. Please try again.", "error");
+
+      const uid = await ensureCustomerAuth();
+      if (!uid) return showToast("Unable to start secure guest session. Contact store.", "error");
+
+      const liveSub = getSubscriptionState(storeMeta);
+      if (!liveSub.active) return showToast("Store subscription is inactive", "error");
+      if (settings.isOpen === false) return showToast("Store is currently closed", "error");
+
+      const { items, subtotal, deliveryFee, total } = updateBill();
+      if (!items.length) return showToast("Cart is empty or menu items are unavailable", "error");
+      if (items.length > MAX_DISTINCT_ITEMS) {
+        return showToast(`Max ${MAX_DISTINCT_ITEMS} distinct items allowed per order.`, "error");
+      }
+      if (items.some(i => !Number.isFinite(i.price) || i.price < 0 || !Number.isInteger(i.qty) || i.qty < 1 || i.qty > 99)) {
+        return showToast("Invalid cart item. Please refresh menu.", "error");
+      }
+
+      const name = document.getElementById("custName").value.trim();
+      const phone = normalizePhone(document.getElementById("custPhone").value);
+      const address = document.getElementById("custAddress").value.trim();
+      const tableNo = document.getElementById("tableNoInput").value.trim();
+      const orderNote = document.getElementById("orderNoteInput").value.trim();
+      const upiRef = document.getElementById("upiRefInput").value.trim();
+
+      if (name.length < 2) return showToast("Please enter your full name (min 2 letters)", "error");
+      if (!/^[6-9][0-9]{9}$/.test(phone)) return showToast("Enter valid 10-digit Indian mobile number", "error");
+      if (orderType === "delivery" && address.length < 4 && !gpsCoords) {
+        return showToast("Please enter delivery address / landmark or pin GPS", "error");
+      }
+      if (orderType === "dinein" && !tableNo) return showToast("Enter table number", "error");
+      if (paymentMode === "UPI" && !(settings.upiId || "").trim()) return showToast("UPI is not configured by store", "error");
+
+      // Duplicate submission guard (same cart + phone within 10s)
+      const submitSig = JSON.stringify({ phone, orderType, paymentMode, items: items.map(i => [i.id, i.qty]) });
+      if (submitSig === lastSubmitSig && (Date.now() - lastSubmitTs) < 10000) {
+        return showToast("Duplicate tap blocked — please wait a few seconds.", "info");
+      }
+
+      const btn = document.getElementById("placeOrderBtn");
+      orderSubmitting = true;
+      btn.disabled = true; btn.textContent = "Placing Order...";
+
+      try {
+        localStorage.setItem("krn_cust_info", JSON.stringify({ name, phone, address }));
+        let orderId, orderNumber, finalPin = null;
+
+        if (USE_CLOUD_FUNCTIONS && app) {
+          const { getFunctions, httpsCallable } = await import("https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js");
+          const fns = getFunctions(app, FUNCTIONS_REGION);
+          const createFn = httpsCallable(fns, "createOrder");
+          const res = await createFn({
+            storeId: STORE_ID, customerName: name, customerPhone: phone, orderType,
+            address, tableNo, lat: gpsCoords?.lat ?? null, lng: gpsCoords?.lng ?? null,
+            orderNote, paymentMode, upiRef,
+            items: items.map(i => ({ id: i.id, qty: i.qty }))
+          });
+          orderId = res.data.orderId;
+          orderNumber = res.data.orderNumber;
+          finalPin = res.data.pin || null;
+        } else {
+          const bytes = new Uint8Array(12);
+          if (crypto?.getRandomValues) crypto.getRandomValues(bytes);
+          const uniqueSuffix = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("") || `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+          const prefix = STORE_ID.slice(0, 3).toUpperCase();
+          orderNumber = `${prefix}-${Date.now().toString().slice(-6)}`;
+          orderId = `${STORE_ID}_${uniqueSuffix}`;
+
+          const pinRequired = orderType === "delivery" && settings.requireDeliveryPin !== false;
+          const { pin, salt } = generatePinAndSalt();
+          finalPin = pinRequired ? pin : null;
+          const pinHash = pinRequired ? hashDeliveryPin(orderId, pin, salt) : null;
+
+          const finalAddr = orderType === "delivery" ? (address || `GPS (${gpsCoords.lat}, ${gpsCoords.lng})`) : "";
+          const mapsUrl = gpsCoords
+            ? `https://www.google.com/maps?q=${gpsCoords.lat},${gpsCoords.lng}`
+            : finalAddr ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(finalAddr)}` : "";
+
+          // Atomic writeBatch for Order + Secret PIN (no orphaned orders)
+          const batch = writeBatch(db);
+          const orderRef = doc(db, "stores", STORE_ID, "orders", orderId);
+          batch.set(orderRef, {
+            orderId, orderNumber,
+            customerUid: uid,
+            customerName: name,
+            customerPhone: phone,
+            orderType,
+            tableNo: orderType === "dinein" ? tableNo : "",
+            address: finalAddr,
+            lat: gpsCoords ? gpsCoords.lat : null,
+            lng: gpsCoords ? gpsCoords.lng : null,
+            mapsUrl,
+            orderNote,
+            items, subtotal, deliveryFee, total, paymentMode,
+            paymentStatus: paymentMode === "UPI" ? "upi_submitted" : "pending",
+            paymentNote: paymentMode === "UPI" ? "Customer selected UPI; payment requires store verification." : "",
+            upiRef: paymentMode === "UPI" ? upiRef : "",
+            status: "placed", riderStatus: "none", kitchenReady: false,
+            lockedByRiderId: null, lockedByRiderName: null, lockedByRiderPhone: null, lockExpiresAt: null,
+            riderLat: null, riderLng: null, riderAccuracy: null, riderLocationUpdatedAtMs: null,
+            acceptedAtMs: null, preparingAtMs: null, readyAtMs: null, pickedUpAtMs: null,
+            etaAtMs: null, estimatedMins: null,
+            rejectedByRiders: [], assignmentHistory: [],
+            pinRequired, pinHash, pinSalt: pinRequired ? salt : null,
+            pinAttempts: 0, pinVerified: false, verificationMethod: null,
+            overrideReason: null, overrideBy: null,
+            codCollectedByRider: false, codSettled: false,
+            createdAt: serverTimestamp(), updatedAt: serverTimestamp(), createdAtMs: Date.now()
+          });
+
+          if (pinRequired) {
+            batch.set(doc(db, "stores", STORE_ID, "orders", orderId, "secret", "pin"), {
+              pin, orderNumber, createdAt: serverTimestamp()
+            });
+          }
+          await batch.commit();
+        }
+
+        lastSubmitSig = submitSig;
+        lastSubmitTs = Date.now();
+        addTrackedOrder({ orderId, orderNumber, pin: finalPin });
+
+        cart = {};
+        saveCart();
+        document.getElementById("upiRefInput").value = "";
+        document.getElementById("orderNoteInput").value = "";
+        updateCartBar();
+        renderMenu();
+        modal.classList.remove("open");
+        showToast(`Order ${orderNumber} placed!`, "success");
+        subscribeActiveOrders();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } catch (err) {
+        console.error("Order submission failed", err);
+        const msg = err?.code === "permission-denied"
+          ? "Order rejected by security validation (item rate/stock change hua hoga — menu refresh karein)."
+          : (err?.message || "Order failed. Please check connection and try again.");
+        showToast(msg, "error");
+      } finally {
+        orderSubmitting = false;
+        btn.disabled = false; btn.textContent = "Place Order Now";
+      }
+    };
+
+    // Order History + Repeat Order
+    async function openOrderHistory() {
+      historyModal.classList.add("open");
+      const body = document.getElementById("historyBody");
+      const uid = await ensureCustomerAuth();
+      if (!uid) {
+        body.innerHTML = `<div class="empty-state">Guest session unavailable.</div>`;
+        return;
+      }
+      body.innerHTML = `<div style="text-align:center;color:var(--muted);padding:20px;font-size:13px;">Loading your orders...</div>`;
+      try {
+        const q = query(
+          collection(db, "stores", STORE_ID, "orders"),
+          where("customerUid", "==", uid),
+          orderBy("createdAtMs", "desc"),
+          limit(20)
+        );
+        const snap = await getDocs(q);
+        const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (!list.length) {
+          body.innerHTML = `<div class="empty-state">Is device par abhi tak koi order nahi mila.</div>`;
+          return;
+        }
+        body.innerHTML = list.map(o => {
+          const st = String(o.status || "placed");
+          const itemsStr = (o.items || []).map(i => `${i.qty}× ${escapeHtml(i.name)}`).join(", ");
+          return `
+            <div class="hist-item">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong>${escapeHtml(o.orderNumber || o.id.slice(0, 6))} · ${formatINR(Number(o.total || 0))}</strong>
+                <span class="badge ${st === "completed" ? "b-green" : st === "rejected" || st === "cancelled" ? "b-red" : "b-blue"}">${escapeHtml(st.replace(/_/g, " ").toUpperCase())}</span>
+              </div>
+              <div style="font-size:11.5px;color:var(--muted);margin:3px 0 6px;">${o.createdAtMs ? `${fmtDate(o.createdAtMs)} ${fmtClock(o.createdAtMs)}` : ""} · ${escapeHtml(String(o.orderType || "").toUpperCase())} · ${escapeHtml(String(o.paymentMode || ""))}</div>
+              <div style="font-size:12.5px;margin-bottom:8px;">${itemsStr}</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="small-btn" data-repeat-id="${escapeHtml(o.id)}">🔁 Repeat Order</button>
+                ${!["completed", "rejected", "cancelled"].includes(st) ? `<button type="button" class="small-btn" data-track-id="${escapeHtml(o.id)}" data-track-num="${escapeHtml(o.orderNumber || "")}">📍 Track Live</button>` : ""}
+              </div>
+            </div>`;
+        }).join("");
+
+        body.querySelectorAll("[data-repeat-id]").forEach(btn => {
+          btn.onclick = () => {
+            const ord = list.find(x => x.id === btn.dataset.repeatId);
+            if (!ord || !Array.isArray(ord.items)) return;
+            let added = 0, skipped = 0;
+            cart = {};
+            for (const it of ord.items) {
+              const liveItem = menu.find(m => m.id === it.id && m.inStock !== false);
+              if (liveItem && added < MAX_DISTINCT_ITEMS) {
+                cart[liveItem.id] = Math.max(1, Math.min(99, Number(it.qty || 1)));
+                added++;
+              } else {
+                skipped++;
+              }
+            }
+            saveCart();
+            renderMenu();
+            updateCartBar();
+            historyModal.classList.remove("open");
+            if (added > 0) {
+              showToast(skipped ? `${added} item(s) added (${skipped} sold out/skipped)` : "Items added to cart!", "success");
+              openCheckout();
+            } else {
+              showToast("Is order ke items abhi out of stock hain.", "error");
+            }
+          };
+        });
+
+        body.querySelectorAll("[data-track-id]").forEach(btn => {
+          btn.onclick = () => {
+            addTrackedOrder({ orderId: btn.dataset.trackId, orderNumber: btn.dataset.trackNum, pin: null });
+            subscribeActiveOrders();
+            historyModal.classList.remove("open");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          };
+        });
+      } catch (err) {
+        console.error("History error:", err);
+        body.innerHTML = `<div class="empty-state">Order history load nahi hui (${escapeHtml(err.message)}).</div>`;
+      }
+    }
+
+    // Multi-order tracking helpers
+    function loadTrackedList() {
+      let list = [];
+      try {
+        const raw = JSON.parse(localStorage.getItem(TRACK_LIST_KEY) || "null");
+        if (Array.isArray(raw)) list = raw.filter(x => x && x.orderId);
+      } catch {}
+      try {
+        const legacy = JSON.parse(localStorage.getItem(LEGACY_TRACK_KEY) || "null");
+        if (legacy && legacy.orderId && !list.some(x => x.orderId === legacy.orderId)) {
+          list.unshift(legacy);
+          localStorage.setItem(TRACK_LIST_KEY, JSON.stringify(list.slice(0, 5)));
+          localStorage.removeItem(LEGACY_TRACK_KEY);
+        }
+      } catch {}
+      return list.slice(0, 5);
+    }
+
+    function addTrackedOrder(entry) {
+      const list = loadTrackedList().filter(x => x.orderId !== entry.orderId);
+      list.unshift(entry);
+      try { localStorage.setItem(TRACK_LIST_KEY, JSON.stringify(list.slice(0, 5))); } catch {}
+    }
+
+    function destroyLiveMap(orderId) {
+      const m = liveMaps.get(orderId);
+      if (m) {
+        try { m.map.remove(); } catch {}
+        liveMaps.delete(orderId);
+      }
+    }
+
+    function removeTrackedOrder(orderId) {
+      const list = loadTrackedList().filter(x => x.orderId !== orderId);
+      try {
+        if (list.length) localStorage.setItem(TRACK_LIST_KEY, JSON.stringify(list));
+        else localStorage.removeItem(TRACK_LIST_KEY);
+      } catch {}
+      if (trackedUnsubs.has(orderId)) {
+        trackedUnsubs.get(orderId)();
+        trackedUnsubs.delete(orderId);
+      }
+      trackedOrdersData.delete(orderId);
+      destroyLiveMap(orderId);
+      const cardEl = document.getElementById(`track_card_${orderId}`);
+      if (cardEl) cardEl.remove();
+    }
+
+    function subscribeActiveOrders() {
+      if (!authReady) return;
+      const list = loadTrackedList();
+      const wantedIds = new Set(list.map(x => x.orderId));
+
+      for (const [id, unsub] of trackedUnsubs.entries()) {
+        if (!wantedIds.has(id)) {
+          unsub();
+          trackedUnsubs.delete(id);
+          trackedOrdersData.delete(id);
+          destroyLiveMap(id);
+          const el = document.getElementById(`track_card_${id}`);
+          if (el) el.remove();
+        }
+      }
+
+      if (!list.length) {
+        document.getElementById("trackingContainer").innerHTML = "";
+        return;
+      }
+
+      list.forEach(saved => {
+        if (trackedUnsubs.has(saved.orderId)) return;
+        const unsub = onSnapshot(doc(db, "stores", STORE_ID, "orders", saved.orderId), (snap) => {
+          if (!snap.exists()) {
+            removeTrackedOrder(saved.orderId);
+            return;
+          }
+          trackedOrdersData.set(saved.orderId, { saved, order: snap.data() });
+          upsertTrackedCard(saved, snap.data());
+        }, (err) => {
+          console.error("Order tracking error", err);
+          if (err?.code === "permission-denied") removeTrackedOrder(saved.orderId);
+        });
+        trackedUnsubs.set(saved.orderId, unsub);
+      });
+    }
+
+    async function syncOrderLeafletMap(orderId, mapDiv, o, card) {
+      if (typeof window.L === "undefined") return;
+      const rLat = Number(o.riderLat), rLng = Number(o.riderLng);
+      const hasRider = Number.isFinite(rLat) && Number.isFinite(rLng) && o.riderLat != null && o.riderLng != null;
+      const cLat = Number(o.lat), cLng = Number(o.lng);
+      const hasCust = Number.isFinite(cLat) && Number.isFinite(cLng) && o.lat != null && o.lng != null;
+      if (!hasRider) return;
+
+      let state = liveMaps.get(orderId);
+      if (!state) {
+        const map = window.L.map(mapDiv, { zoomControl: true, attributionControl: true }).setView([rLat, rLng], 15);
+        window.L.tileLayer(OSM_TILE_URL, { maxZoom: 19, attribution: OSM_ATTRIBUTION }).addTo(map);
+
+        const riderIcon = window.L.divIcon({
+          html: `<div class="map-emoji-pin rider">🛵</div>`,
+          className: "", iconSize: [34, 34], iconAnchor: [17, 17]
+        });
+        const riderMarker = window.L.marker([rLat, rLng], { icon: riderIcon }).addTo(map)
+          .bindPopup(`<strong>🛵 ${escapeHtml(o.lockedByRiderName || "Delivery Partner")}</strong>`);
+
+        let custMarker = null, line = null;
+        if (hasCust) {
+          const custIcon = window.L.divIcon({
+            html: `<div class="map-emoji-pin cust">🏠</div>`,
+            className: "", iconSize: [34, 34], iconAnchor: [17, 17]
+          });
+          custMarker = window.L.marker([cLat, cLng], { icon: custIcon }).addTo(map)
+            .bindPopup("<strong>🏠 Your Delivery Location</strong>");
+          line = window.L.polyline([[rLat, rLng], [cLat, cLng]], { color: "#15803d", weight: 4, opacity: 0.85 }).addTo(map);
+          map.fitBounds(window.L.latLngBounds([[rLat, rLng], [cLat, cLng]]), { padding: [36, 36], maxZoom: 16 });
+        }
+        state = { map, riderMarker, custMarker, line, lastRouteKey: "" };
+        liveMaps.set(orderId, state);
+        setTimeout(() => { try { map.invalidateSize(); } catch {} }, 250);
+      } else {
+        state.riderMarker.setLatLng([rLat, rLng]);
+        if (hasCust && state.custMarker) state.custMarker.setLatLng([cLat, cLng]);
+        if (!hasCust) state.map.panTo([rLat, rLng]);
+      }
+
+      if (hasCust) {
+        const prepBuf = o.status === "coming_to_store" ? (o.kitchenReady ? 3 : 8) : 0;
+        const rKey = `${rLat.toFixed(4)},${rLng.toFixed(4)}|${cLat.toFixed(4)},${cLng.toFixed(4)}|${prepBuf}`;
+        if (state.lastRouteKey !== rKey) {
+          state.lastRouteKey = rKey;
+          const route = await fetchApproxRoute(rLat, rLng, cLat, cLng, prepBuf);
+          if (liveMaps.get(orderId) === state && state.line) {
+            state.line.setLatLngs(route.coords);
+            const distEl = card.querySelector('[data-slot="map-dist"]');
+            if (distEl) {
+              const modeTag = route.source === "osrm" ? "Road" : "Approx.";
+              distEl.textContent = `📍 ${formatDistance(route.distanceKm)} (${modeTag}) · ~${route.etaMins} min ETA`;
+            }
+          }
+        }
+      }
+    }
+
+    function upsertTrackedCard(saved, o) {
+      const container = document.getElementById("trackingContainer");
+      const orderId = saved.orderId;
+      let card = document.getElementById(`track_card_${orderId}`);
+      if (!card) {
+        card = document.createElement("div");
+        card.id = `track_card_${orderId}`;
+        card.className = "track-card";
+        card.innerHTML = `
+          <div data-slot="top"></div>
+          <div data-slot="map-host" style="display:none;">
+            <div class="live-map-wrap">
+              <div class="live-map-head" data-slot="map-head"></div>
+              <div class="live-map-canvas" data-slot="map-canvas"></div>
+              <div class="live-map-foot" data-slot="map-foot"></div>
+              <div class="eta-disclaimer">ℹ️ Approx. road/distance ETA (not live traffic-aware). Browser GPS may pause if rider locks phone screen.</div>
+            </div>
+          </div>
+          <div data-slot="bottom"></div>
+        `;
+        container.prepend(card);
+      }
+
+      const statusMap = {
+        placed: ["⏳ Order Sent to Kitchen", "b-orange", 1],
+        accepted: ["✅ Order Accepted", "b-blue", 2],
+        preparing: ["🔥 Preparing Your Food", "b-blue", 2],
+        ready: ["📦 Packed & Ready", "b-blue", 2],
+        coming_to_store: ["🛵 Rider Coming to Store", "b-blue", 3],
+        picked_up: ["🚀 Out for Delivery!", "b-orange", 3],
+        completed: ["✅ Delivered / Completed", "b-green", 4],
+        cancelled: ["✕ Cancelled by You", "b-red", 0],
+        rejected: ["❌ Rejected by Store", "b-red", 0]
+      };
+      const st = String(o.status || "placed");
+      const oType = String(o.orderType || "delivery").toUpperCase();
+      const payMode = String(o.paymentMode || "COD").toUpperCase();
+      const [label, badgeCls, stepNum] = statusMap[st] || ["⏳ Processing", "b-orange", 1];
+
+      const timeChips = [];
+      if (o.createdAtMs) timeChips.push(`<span class="time-pill">🕒 Placed: ${escapeHtml(fmtClock(o.createdAtMs))}</span>`);
+      if (o.acceptedAtMs) timeChips.push(`<span class="time-pill approved">✅ Approved: ${escapeHtml(fmtClock(o.acceptedAtMs))}</span>`);
+      if (o.etaAtMs && !["completed", "rejected", "cancelled"].includes(st)) {
+        timeChips.push(`<span class="time-pill eta">⏳ Est. by ${escapeHtml(fmtClock(o.etaAtMs))}${o.estimatedMins ? ` (~${Number(o.estimatedMins)}m)` : ""}</span>`);
+      }
+      if (o.readyAtMs) timeChips.push(`<span class="time-pill">🍳 Ready: ${escapeHtml(fmtClock(o.readyAtMs))}</span>`);
+      if (o.pickedUpAtMs) timeChips.push(`<span class="time-pill">🚀 Picked Up: ${escapeHtml(fmtClock(o.pickedUpAtMs))}</span>`);
+      if (o.deliveredAtMs) timeChips.push(`<span class="time-pill approved">🎉 Delivered: ${escapeHtml(fmtClock(o.deliveredAtMs))}</span>`);
+      const timingsHtml = timeChips.length ? `<div class="timing-bar">${timeChips.join("")}</div>` : "";
+
+      const payBadge = payMode === "UPI"
+        ? (o.paymentStatus === "paid" ? " · ✅ UPI Verified" : " · ⏳ UPI Verification Pending")
+        : "";
+
+      const riderLine = o.lockedByRiderName && (o.riderStatus === "confirmed" || o.riderStatus === "picked_up")
+        ? `<div style="margin-top:8px;font-size:12.5px;background:#f0fdf4;padding:8px 10px;border-radius:10px;color:#166534;">
+             🛵 <strong>Delivery Partner:</strong> ${escapeHtml(o.lockedByRiderName)}
+             ${o.lockedByRiderPhone ? ` · <a href="tel:${escapeHtml(o.lockedByRiderPhone)}" style="color:#15803d;font-weight:800;">📞 Call Rider</a>` : ""}
+           </div>` : "";
+
+      card.querySelector('[data-slot="top"]').innerHTML = `
+        <div class="track-head">
+          <div>
+            <div class="track-id">Live Order ${escapeHtml(o.orderNumber || saved.orderNumber || "")}</div>
+            <div style="font-size:12px;color:var(--muted);">${formatINR(Number(o.total || 0))} · ${escapeHtml(payMode)}${escapeHtml(payBadge)} · ${escapeHtml(oType)}</div>
+          </div>
+          <span class="badge ${badgeCls}">${label}</span>
+        </div>
+        ${!["rejected", "cancelled"].includes(st) ? `
+          <div class="stepper">
+            <div class="step ${stepNum > 1 ? "done" : stepNum === 1 ? "active" : ""}"><div class="dot">1</div>Placed</div>
+            <div class="step ${stepNum > 2 ? "done" : stepNum === 2 ? "active" : ""}"><div class="dot">2</div>${o.kitchenReady ? "Ready" : "Preparing"}</div>
+            <div class="step ${stepNum > 3 ? "done" : stepNum === 3 ? "active" : ""}"><div class="dot">3</div>${o.orderType === "delivery" ? "On Way" : "Ready"}</div>
+            <div class="step ${stepNum >= 4 ? "done" : ""}"><div class="dot">✓</div>Done</div>
+          </div>` : `<div style="margin-top:8px;color:var(--red);font-size:13px;font-weight:600;">${escapeHtml(o.rejectReason || o.cancelReason || "Order closed.")}</div>`}
+        ${timingsHtml}
+        ${riderLine}
+      `;
+
+      const mapHost = card.querySelector('[data-slot="map-host"]');
+      const isLiveDelivery = o.orderType === "delivery" && ["coming_to_store", "picked_up"].includes(st);
+      const hasRiderGps = o.riderLat != null && o.riderLng != null && Number.isFinite(Number(o.riderLat)) && Number.isFinite(Number(o.riderLng));
+
+      if (isLiveDelivery && hasRiderGps) {
+        mapHost.style.display = "block";
+        const rLat = Number(o.riderLat), rLng = Number(o.riderLng);
+        const hasCustGps = o.lat != null && o.lng != null && Number.isFinite(Number(o.lat)) && Number.isFinite(Number(o.lng));
+        const stale = isGpsStale(o.riderLocationUpdatedAtMs, 90000);
+        let distText = "Live Rider Location";
+        if (hasCustGps) {
+          const km = haversineKm(rLat, rLng, Number(o.lat), Number(o.lng)) * 1.28;
+          const prepBuf = st === "coming_to_store" ? (o.kitchenReady ? 3 : 8) : 0;
+          const mins = Math.max(2, Math.round((km / 22) * 60) + prepBuf);
+          distText = `📍 ${formatDistance(km)} (Approx.) · ~${mins} min ETA`;
+        }
+        const gMapsLink = hasCustGps
+          ? `https://www.google.com/maps/dir/?api=1&origin=${rLat},${rLng}&destination=${Number(o.lat)},${Number(o.lng)}&travelmode=two-wheeler`
+          : `https://www.google.com/maps?q=${rLat},${rLng}`;
+
+        card.querySelector('[data-slot="map-head"]').innerHTML = `
+          <span><span class="live-pulse ${stale ? "stale" : ""}"></span>${stale ? "GPS Signal Delayed" : "Rider Live GPS"}</span>
+          <span data-slot="map-dist">${escapeHtml(distText)}</span>
+        `;
+        card.querySelector('[data-slot="map-foot"]').innerHTML = `
+          <span>Updated: <strong data-gps-ago="${o.riderLocationUpdatedAtMs || ""}">${escapeHtml(formatAgo(o.riderLocationUpdatedAtMs))}</strong>${o.riderAccuracy ? ` (±${Number(o.riderAccuracy)}m)` : ""}</span>
+          <a href="${escapeHtml(gMapsLink)}" target="_blank" rel="noopener" style="color:#15803d;font-weight:800;text-decoration:none;">🗺️ Open in Google Maps</a>
+        `;
+        syncOrderLeafletMap(orderId, card.querySelector('[data-slot="map-canvas"]'), o, card);
+      } else {
+        mapHost.style.display = "none";
+        destroyLiveMap(orderId);
+      }
+
+      const pinHtml = (o.orderType === "delivery" && o.pinRequired && saved.pin && !["completed", "rejected", "cancelled"].includes(st))
+        ? `<div class="pin-box">
+             <div style="font-size:11.5px;font-weight:800;color:var(--primary-dark);">🔐 DELIVERY VERIFICATION PIN</div>
+             <div class="pin-digits">${String(saved.pin).split("").map(d => `<span class="pin-digit">${escapeHtml(d)}</span>`).join("")}</div>
+             <div style="font-size:11.5px;color:var(--muted);">Order lete waqt sirf delivery boy ko yeh 4-digit PIN batayein.</div>
+           </div>` : "";
+
+      const waHelp = buildWaLink(settings.phone, `Hi ${settings.storeName}, update chahiye mera order ${o.orderNumber || saved.orderNumber} ke baare me.`);
+      const canCancel = st === "placed" && customerUid && o.customerUid === customerUid;
+
+      const bottomSlot = card.querySelector('[data-slot="bottom"]');
+      bottomSlot.innerHTML = `
+        ${pinHtml}
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="${waHelp}" target="_blank" rel="noopener" class="small-btn">💬 WhatsApp Store</a>
+            ${canCancel ? `<button type="button" class="small-btn danger" data-cancel-order="${escapeHtml(orderId)}">✕ Cancel Order</button>` : ""}
+          </div>
+          ${["completed", "rejected", "cancelled"].includes(st)
+            ? `<button type="button" class="small-btn" data-dismiss-order="${escapeHtml(orderId)}">Hide Order</button>`
+            : `<span style="font-size:11px;color:var(--muted);">● Live Auto-Updating</span>`}
+        </div>
+      `;
+
+      const disBtn = bottomSlot.querySelector("[data-dismiss-order]");
+      if (disBtn) disBtn.onclick = () => removeTrackedOrder(orderId);
+
+      const canBtn = bottomSlot.querySelector("[data-cancel-order]");
+      if (canBtn) {
+        canBtn.onclick = async () => {
+          if (!confirm(`Cancel Order ${o.orderNumber}? Kitchen ne abhi accept nahi kiya hai.`)) return;
+          canBtn.disabled = true;
+          try {
+            await updateDoc(doc(db, "stores", STORE_ID, "orders", orderId), {
+              status: "cancelled",
+              cancelReason: "Cancelled by customer before acceptance",
+              cancelledAtMs: Date.now(),
+              updatedAt: serverTimestamp()
+            });
+            showToast("Order cancelled", "info");
+          } catch (err) {
+            showToast("Cancel failed (kitchen may have just accepted): " + err.message, "error");
+            canBtn.disabled = false;
+          }
+        };
+      }
+    }
+
+    setInterval(() => {
+      document.querySelectorAll("[data-gps-ago]").forEach(el => {
+        const ms = Number(el.dataset.gpsAgo);
+        if (ms) el.textContent = formatAgo(ms);
+      });
+    }, 10000);
+  </script>
+</body>
+</html>

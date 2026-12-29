@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Staff Kitchen Panel — Order Desk</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg: #f6f4f1; --primary: #c2410c; --primary-dark: #9a3412; --ink: #1e1612; --muted: #6b5d55; --border: #e7ddd6; --green: #15803d; --blue: #1d4ed8; --red: #b91c1c; --amber: #d97706; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body { background: var(--bg); color: var(--ink); min-height: 100vh; padding-bottom: 40px; }
+    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 18px; }
+    .login-card { background: #fff; width: 100%; max-width: 400px; border-radius: 22px; padding: 26px 22px; border: 1px solid var(--border); box-shadow: 0 12px 32px rgba(0,0,0,.08); }
+    .field { margin-bottom: 13px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+    .field input { width: 100%; padding: 11px 12px; border: 1.5px solid var(--border); border-radius: 11px; font-size: 14px; outline: none; }
+    .btn { padding: 10px 14px; border-radius: 11px; border: none; font-weight: 700; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .btn-amber { background: var(--amber); color: #fff; }
+    .btn-red { background: #fee2e2; color: var(--red); }
+    .btn-ghost { background: #f3ece7; color: var(--ink); }
+    .btn-full { width: 100%; padding: 13px; font-size: 14.5px; }
+
+    header { background: #1f1611; color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; position: sticky; top: 0; z-index: 30; }
+    .sound-bar { background: #fef3c7; color: #92400e; padding: 10px 16px; font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 14px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; overflow-x: auto; }
+    .tab { padding: 9px 15px; border-radius: 999px; background: #fff; border: 1.5px solid var(--border); font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .orders-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 760px) { .orders-grid { grid-template-columns: 1fr 1fr; } }
+    .card { background: #fff; border: 1.5px solid var(--border); border-radius: 16px; padding: 15px; }
+    .card.urgent { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(194,65,12,.14); }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
+    .badge { font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 999px; }
+    .b-orange { background: #ffedd5; color: #9a3412; }
+    .b-blue { background: #dbeafe; color: #1d4ed8; }
+    .b-green { background: #dcfce7; color: #15803d; }
+    .b-red { background: #fee2e2; color: #b91c1c; }
+    .items-box { background: #faf6f2; border-radius: 11px; padding: 9px 11px; margin: 9px 0; font-size: 13px; }
+    .note-box { margin: 8px 0; padding: 7px 10px; background: #fef3c7; border: 1px solid #fcd34d; border-radius: 9px; font-size: 12.5px; color: #92400e; font-weight: 700; }
+    .rider-strip { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 11px; padding: 9px 11px; margin: 9px 0; font-size: 12.5px; color: #0c4a6e; }
+    .eta-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; background: #faf6f2; padding: 8px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; color: var(--muted); }
+    .eta-row select { padding: 5px 8px; border-radius: 8px; border: 1.5px solid var(--border); font-weight: 700; font-size: 12.5px; background: #fff; color: var(--ink); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .pin-chip { background: #fff7ed; border: 1px dashed var(--primary); color: #9a3412; padding: 6px 10px; border-radius: 9px; font-size: 12px; font-weight: 800; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div id="loginView" class="login-wrap">
+    <div class="login-card">
+      <div style="font-size:12px;font-weight:800;color:var(--primary);text-transform:uppercase;" id="loginStoreTag">Order Desk</div>
+      <h2 style="font-size:22px;font-weight:800;margin:4px 0 6px;">🍳 Staff / Kitchen Login</h2>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:18px;">Sirf is cafe ke authorized staff ya owner login kar sakte hain.</p>
+      <form id="loginForm">
+        <div class="field"><label>Staff Email</label><input type="email" id="emailInput" placeholder="kitchen@cafe.in" required /></div>
+        <div class="field"><label>Password</label><input type="password" id="passInput" placeholder="••••••••" required /></div>
+        <button type="submit" class="btn btn-primary btn-full" id="loginSubmitBtn">Login to Kitchen Panel</button>
+      </form>
+      <div id="loginErr" style="color:var(--red);font-size:12.5px;font-weight:600;margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <div id="appView" style="display:none;">
+    <header>
+      <div>
+        <div style="font-weight:800;font-size:16px;" id="headerStoreName">🍳 Staff Kitchen Panel</div>
+        <div style="font-size:11.5px;color:#fed7aa;" id="staffIdentity"></div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-ghost" id="testSoundBtn" style="padding:7px 11px;font-size:12px;">🔔 Test Bell</button>
+        <button class="btn btn-red" id="logoutBtn" style="padding:7px 11px;font-size:12px;">Logout</button>
+      </div>
+    </header>
+    <div class="sound-bar" id="soundBar">
+      <span>🔊 Live order ring tone on karne ke liye ek baar tap karein.</span>
+      <button class="btn btn-primary" id="enableSoundBtn" style="padding:7px 12px;font-size:12px;">Enable Sound</button>
+    </div>
+    <div class="wrap">
+      <div class="tabs">
+        <button class="tab active" data-tab="new">🔔 New Orders (<span id="cntNew">0</span>)</button>
+        <button class="tab" data-tab="active">🔥 Preparing / Ready (<span id="cntActive">0</span>)</button>
+        <button class="tab" data-tab="done">✅ Closed (<span id="cntDone">0</span>)</button>
+      </div>
+      <div class="orders-grid" id="ordersGrid"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as fbCfg from "./firebase-config.js";
+    import { verifySuperAdmin, initNetworkBanner, haversineKm, formatDistance } from "./app-utils.js";
+    import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+    import {
+      collection, doc, getDoc, onSnapshot, runTransaction, updateDoc,
+      serverTimestamp, query, orderBy, limit
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+    const {
+      db, auth, getStoreId, applyThemeColor,
+      formatINR, formatTime, formatCountdown, buildWaLink,
+      unlockAudio, playAlertChime, escapeHtml, showToast
+    } = fbCfg;
+
+    initNetworkBanner();
+
+    const STORE_ID = getStoreId();
+    document.getElementById("loginStoreTag").textContent = `Store: ${STORE_ID || "Invalid"}`;
+
+    let currentUser = null, currentProfile = null, isOwnerOrSA = false;
+    let orders = [], activeTab = "new", ordersUnsub = null;
+    let knownPlacedIds = new Set(), knownComingIds = new Set(), initialLoadDone = false, revealedPins = {};
+
+    if (STORE_ID) {
+      onSnapshot(doc(db, "stores", STORE_ID, "settings", "config"), s => {
+        if (!s.exists()) return;
+        const d = s.data();
+        if (d.themeColor) applyThemeColor(d.themeColor);
+        document.getElementById("loginStoreTag").textContent = d.storeName || STORE_ID;
+        document.getElementById("headerStoreName").textContent = `🍳 ${d.storeName || STORE_ID} — Kitchen`;
+        document.title = `Kitchen · ${d.storeName || STORE_ID}`;
+      }, () => {});
+    }
+
+    document.getElementById("loginForm").onsubmit = async (e) => {
+      e.preventDefault();
+      if (!STORE_ID) {
+        document.getElementById("loginErr").textContent = "Store ID missing in URL (?store=slug).";
+        return;
+      }
+      const btn = document.getElementById("loginSubmitBtn");
+      document.getElementById("loginErr").textContent = "";
+      btn.disabled = true; btn.textContent = "Logging in...";
+      try {
+        await signInWithEmailAndPassword(auth, document.getElementById("emailInput").value.trim(), document.getElementById("passInput").value);
+      } catch (err) {
+        document.getElementById("loginErr").textContent = "Login failed: " + err.message;
+      } finally {
+        btn.disabled = false; btn.textContent = "Login to Kitchen Panel";
+      }
+    };
+    document.getElementById("logoutBtn").onclick = () => signOut(auth);
+    document.getElementById("enableSoundBtn").onclick = () => { unlockAudio(); playAlertChime("success"); document.getElementById("soundBar").style.display = "none"; };
+    document.getElementById("testSoundBtn").onclick = () => { unlockAudio(); playAlertChime("new"); };
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        if (ordersUnsub) { ordersUnsub(); ordersUnsub = null; }
+        currentUser = null; currentProfile = null; isOwnerOrSA = false;
+        document.getElementById("loginView").style.display = "flex";
+        document.getElementById("appView").style.display = "none";
+        return;
+      }
+      if (!STORE_ID) {
+        await signOut(auth).catch(() => {});
+        document.getElementById("loginErr").textContent = "Store ID missing in URL (?store=slug).";
+        return;
+      }
+      try {
+        const isSA = await verifySuperAdmin(user, db);
+        const profSnap = await getDoc(doc(db, "stores", STORE_ID, "users", user.uid));
+        const prof = profSnap.exists() ? profSnap.data() : null;
+        if (!isSA && (!prof || !["staff", "owner"].includes(prof.role) || prof.active === false)) {
+          await signOut(auth);
+          document.getElementById("loginErr").textContent = "Access denied: Is store ka active Staff/Owner account nahi hai.";
+          return;
+        }
+        currentUser = user;
+        currentProfile = prof || { name: "Kreon Super Admin", role: "superadmin" };
+        isOwnerOrSA = isSA || currentProfile.role === "owner";
+        document.getElementById("staffIdentity").textContent = `${currentProfile.name || "Staff"} (${String(currentProfile.role || "staff").toUpperCase()}) · ${user.email}`;
+        document.getElementById("loginView").style.display = "none";
+        document.getElementById("appView").style.display = "block";
+        startListener();
+      } catch (err) {
+        await signOut(auth).catch(() => {});
+        document.getElementById("loginErr").textContent = "Verification error: " + err.message;
+      }
+    });
+
+    function startListener() {
+      if (ordersUnsub) ordersUnsub();
+      const q = query(collection(db, "stores", STORE_ID, "orders"), orderBy("createdAtMs", "desc"), limit(150));
+      ordersUnsub = onSnapshot(q, (snap) => {
+        orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (initialLoadDone) {
+          for (const o of orders) {
+            if (o.status === "placed" && !knownPlacedIds.has(o.id)) {
+              playAlertChime("new"); showToast(`🔔 New Order ${o.orderNumber} (${formatINR(Number(o.total || 0))})!`, "info");
+            }
+            if (o.status === "coming_to_store" && !knownComingIds.has(o.id)) {
+              playAlertChime("rider"); showToast(`🛵 ${o.lockedByRiderName} coming to store for ${o.orderNumber}!`, "success");
+            }
+          }
+        }
+        knownPlacedIds = new Set(orders.filter(o => o.status === "placed").map(o => o.id));
+        knownComingIds = new Set(orders.filter(o => o.status === "coming_to_store").map(o => o.id));
+        initialLoadDone = true;
+        renderOrders();
+      }, (err) => showToast("Orders read error: " + err.message, "error"));
+    }
+
+    document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+      activeTab = t.dataset.tab;
+      document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x.dataset.tab === activeTab));
+      renderOrders();
+    });
+
+    function renderOrders() {
+      const newO = orders.filter(o => o.status === "placed");
+      const actO = orders.filter(o => ["accepted", "preparing", "ready", "coming_to_store", "picked_up"].includes(o.status));
+      const doneO = orders.filter(o => ["completed", "rejected", "cancelled"].includes(o.status));
+      document.getElementById("cntNew").textContent = newO.length;
+      document.getElementById("cntActive").textContent = actO.length;
+      document.getElementById("cntDone").textContent = doneO.length;
+
+      const list = activeTab === "new" ? newO : activeTab === "active" ? actO : doneO;
+      const grid = document.getElementById("ordersGrid");
+      if (!list.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--muted);background:#fff;border-radius:16px;border:1px solid var(--border);">Is tab me koi order nahi hai.</div>`;
+        return;
+      }
+
+      const now = Date.now();
+      grid.innerHTML = list.map(o => {
+        const st = String(o.status || "placed");
+        const oType = String(o.orderType || "delivery");
+        const payMode = String(o.paymentMode || "COD").toUpperCase();
+        const isLockedActive = o.riderStatus === "locked" && o.lockExpiresAt && o.lockExpiresAt > now;
+
+        let riderStrip = "";
+        if (oType === "delivery" && !["placed", "rejected", "cancelled"].includes(st)) {
+          if (st === "completed") {
+            riderStrip = `<div class="rider-strip" style="background:#f0fdf4;border-color:#bbf7d0;color:#166534;">✅ Delivered by <strong>${escapeHtml(o.lockedByRiderName || "Owner")}</strong> · ${o.verificationMethod?.startsWith("pin") ? "🔐 PIN Verified" : o.verificationMethod === "owner_override" || o.verificationMethod === "staff_override" ? "🛡️ Override" : "Done"}</div>`;
+          } else if (o.riderStatus === "confirmed" || o.riderStatus === "picked_up") {
+            const waRider = o.lockedByRiderPhone ? buildWaLink(o.lockedByRiderPhone, `Order ${o.orderNumber} (${o.customerName}) is ready at counter! Drop: ${o.mapsUrl || o.address}`) : "";
+            let distPart = "";
+            if (o.riderLat != null && o.riderLng != null && o.lat != null && o.lng != null) {
+              const km = haversineKm(Number(o.riderLat), Number(o.riderLng), Number(o.lat), Number(o.lng));
+              distPart = ` · 📡 ${formatDistance(km)} from customer`;
+            }
+            riderStrip = `<div class="rider-strip" style="background:#dcfce7;border-color:#86efac;color:#14532d;">🛵 <strong>${escapeHtml(o.lockedByRiderName)}</strong> — ${o.riderStatus === "picked_up" ? "Out for Delivery" : "Coming at Store"}${escapeHtml(distPart)} ${waRider ? `· <a href="${waRider}" target="_blank" rel="noopener" style="color:#15803d;font-weight:800;">WhatsApp</a>` : ""}</div>`;
+          } else if (isLockedActive) {
+            riderStrip = `<div class="rider-strip" style="background:#fef3c7;border-color:#fcd34d;color:#92400e;">🔒 Hold by <strong>${escapeHtml(o.lockedByRiderName)}</strong> · <strong data-lock-timer="${o.lockExpiresAt}">${formatCountdown(o.lockExpiresAt - now)}</strong> <button class="btn btn-ghost" data-unlock="${o.id}" style="margin-left:6px;padding:3px 8px;font-size:11px;">Release</button></div>`;
+          } else if (o.riderStatus === "searching") {
+            riderStrip = `<div class="rider-strip">🔍 <strong>Notified Riders</strong> — Waiting for rider accept...</div>`;
+          } else {
+            riderStrip = `<div class="rider-strip" style="background:#f8fafc;border-color:#e2e8f0;color:#475569;">⏳ Riders will be notified automatically when food is marked <strong>Ready</strong>.</div>`;
+          }
+        }
+
+        const pinRev = revealedPins[o.id];
+        const approvedLine = o.acceptedAtMs
+          ? ` · ✅ Accepted ${formatTime(o.acceptedAtMs)}${o.estimatedMins ? ` (${o.estimatedMins}m ETA)` : ""}`
+          : "";
+        const canStartPrep = st === "accepted";
+        const canMarkReady = !o.kitchenReady && ["accepted", "preparing", "coming_to_store"].includes(st);
+        const canEarlyDispatch = oType === "delivery" && o.riderStatus === "none" && ["accepted", "preparing"].includes(st);
+
+        return `
+          <div class="card ${st === "placed" ? "urgent" : ""}">
+            <div class="card-top">
+              <div>
+                <div style="font-size:16px;font-weight:800;">${escapeHtml(o.orderNumber || o.id.slice(0, 6))} · ${formatINR(Number(o.total || 0))}</div>
+                <div style="font-size:12px;color:var(--muted);">${o.createdAtMs ? formatTime(o.createdAtMs) : ""}${escapeHtml(approvedLine)} · <strong>${escapeHtml(oType.toUpperCase())}</strong> ${o.tableNo ? `(Table ${escapeHtml(o.tableNo)})` : ""} · ${escapeHtml(payMode)} ${o.upiRef ? `(Ref:${escapeHtml(o.upiRef)})` : ""}</div>
+              </div>
+              <span class="badge ${st === "placed" ? "b-orange" : st === "completed" ? "b-green" : ["rejected", "cancelled"].includes(st) ? "b-red" : "b-blue"}">${escapeHtml(st.replace(/_/g, " ").toUpperCase())}</span>
+            </div>
+            <div style="font-size:13px;">
+              <strong>${escapeHtml(o.customerName || "Customer")}</strong> · <a href="tel:${escapeHtml(o.customerPhone || "")}" style="color:var(--blue);font-weight:700;">${escapeHtml(o.customerPhone || "—")}</a>
+              ${o.address ? `<div style="font-size:12px;color:var(--muted);margin-top:3px;">📍 ${escapeHtml(o.address)} ${o.mapsUrl ? `<a href="${escapeHtml(o.mapsUrl)}" target="_blank" rel="noopener" style="color:var(--primary);font-weight:700;">(Map)</a>` : ""}</div>` : ""}
+            </div>
+            ${o.orderNote ? `<div class="note-box">📝 Customer Note: ${escapeHtml(o.orderNote)}</div>` : ""}
+            ${payMode === "UPI" && o.paymentStatus !== "paid" && !["rejected", "cancelled"].includes(st)
+              ? `<div style="font-size:11.5px;color:#92400e;font-weight:700;margin-top:5px;">📲 UPI Payment (${o.upiRef ? `Ref: ${escapeHtml(o.upiRef)}` : "No Ref"}) — Owner Admin se payment verify hoga.</div>` : ""}
+            <div class="items-box">${(o.items || []).map(i => `<div><strong>${i.qty}×</strong> ${escapeHtml(i.name)} <span style="float:right;">${formatINR(Number(i.price || 0) * Number(i.qty || 1))}</span></div>`).join("")}</div>
+            ${riderStrip}
+            ${st === "placed" ? `
+              <div class="eta-row">
+                <span>⏳ Est. Time for Customer:</span>
+                <select id="eta_${o.id}">
+                  <option value="15">15 Mins</option>
+                  <option value="20">20 Mins</option>
+                  <option value="25" selected>25 Mins</option>
+                  <option value="30">30 Mins</option>
+                  <option value="45">45 Mins</option>
+                  <option value="60">60 Mins</option>
+                </select>
+              </div>` : ""}
+            <div class="actions">
+              ${st === "placed" ? `<button class="btn btn-green" data-accept="${o.id}">✅ Accept Order</button><button class="btn btn-red" data-reject="${o.id}">✕ Reject</button>` : ""}
+              ${canStartPrep ? `<button class="btn btn-amber" data-prep="${o.id}">🔥 Start Preparing</button>` : ""}
+              ${canMarkReady ? `<button class="btn btn-blue" data-ready="${o.id}">${oType === "delivery" ? "🍳 Mark Ready & Notify Riders" : "🍳 Mark Food Ready"}</button>` : o.kitchenReady && !["completed", "rejected", "cancelled"].includes(st) ? `<span class="badge b-green" style="align-self:center;">📦 Packed & Ready</span>` : ""}
+              ${canEarlyDispatch ? `<button class="btn btn-ghost" data-dispatch="${o.id}" style="font-size:12px;">🛵 Dispatch Riders Early</button>` : ""}
+              ${(oType !== "delivery" && ["accepted", "preparing", "ready"].includes(st)) ? `<button class="btn btn-green" data-done="${o.id}">✅ Mark Served / Picked Up</button>` : ""}
+              ${(isOwnerOrSA && oType === "delivery" && o.pinRequired && !["completed", "rejected", "cancelled"].includes(st)) ? `<button class="pin-chip" data-pin="${o.id}">${pinRev ? `🔐 PIN: ${escapeHtml(pinRev)}` : "🔐 Reveal PIN (Owner)"}</button>` : ""}
+              ${(isOwnerOrSA && oType === "delivery" && ["accepted", "preparing", "ready", "coming_to_store", "picked_up"].includes(st)) ? `<button class="btn btn-ghost" data-override="${o.id}">🛡️ Owner Override</button>` : ""}
+            </div>
+          </div>`;
+      }).join("");
+
+      // Atomic Accept (prevents duplicate acceptance race condition)
+      grid.querySelectorAll("[data-accept]").forEach(b => b.onclick = async () => {
+        const orderId = b.dataset.accept;
+        const mins = Number(document.getElementById("eta_" + orderId)?.value || 25);
+        b.disabled = true;
+        try {
+          await runTransaction(db, async (tx) => {
+            const ref = doc(db, "stores", STORE_ID, "orders", orderId);
+            const snap = await tx.get(ref);
+            if (!snap.exists()) throw new Error("Order not found");
+            const cur = snap.data();
+            if (cur.status !== "placed") throw new Error(`Order already ${cur.status}`);
+            const nowMs = Date.now();
+            tx.update(ref, {
+              status: "accepted",
+              riderStatus: "none",
+              acceptedAtMs: nowMs,
+              acceptedBy: currentProfile.name || currentUser.email,
+              estimatedMins: mins,
+              etaAtMs: nowMs + mins * 60 * 1000,
+              updatedAt: serverTimestamp()
+            });
+          });
+          showToast(`Order accepted (${mins}m ETA)!`, "success");
+        } catch (err) { showToast("Accept failed: " + err.message, "error"); b.disabled = false; }
+      });
+
+      // Atomic Start Preparing
+      grid.querySelectorAll("[data-prep]").forEach(b => b.onclick = async () => {
+        const orderId = b.dataset.prep;
+        b.disabled = true;
+        try {
+          await runTransaction(db, async (tx) => {
+            const ref = doc(db, "stores", STORE_ID, "orders", orderId);
+            const snap = await tx.get(ref);
+            if (!snap.exists()) throw new Error("Order not found");
+            const cur = snap.data();
+            if (cur.status !== "accepted") throw new Error(`Cannot start preparing from ${cur.status}`);
+            tx.update(ref, {
+              status: "preparing",
+              preparingAtMs: Date.now(),
+              preparingBy: currentProfile.name || currentUser.email,
+              updatedAt: serverTimestamp()
+            });
+          });
+          showToast("Order marked Preparing!", "success");
+        } catch (err) { showToast("Update failed: " + err.message, "error"); b.disabled = false; }
+      });
+
+      // Atomic Mark Ready & Notify Riders (delivery orders broadcast to riders here!)
+      grid.querySelectorAll("[data-ready]").forEach(b => b.onclick = async () => {
+        const orderId = b.dataset.ready;
+        b.disabled = true;
+        try {
+          await runTransaction(db, async (tx) => {
+            const ref = doc(db, "stores", STORE_ID, "orders", orderId);
+            const snap = await tx.get(ref);
+            if (!snap.exists()) throw new Error("Order not found");
+            const cur = snap.data();
+            if (!["accepted", "preparing", "coming_to_store"].includes(cur.status)) {
+              throw new Error(`Invalid transition from ${cur.status}`);
+            }
+            const payload = {
+              kitchenReady: true,
+              readyAtMs: Date.now(),
+              readyBy: currentProfile.name || currentUser.email,
+              updatedAt: serverTimestamp()
+            };
+            if (cur.status === "accepted" || cur.status === "preparing") payload.status = "ready";
+            if (cur.orderType === "delivery" && (!cur.riderStatus || cur.riderStatus === "none")) {
+              payload.riderStatus = "searching";
+            }
+            tx.update(ref, payload);
+          });
+          showToast("Food Ready! Delivery riders notified.", "success");
+        } catch (err) { showToast("Update failed: " + err.message, "error"); b.disabled = false; }
+      });
+
+      // Optional early rider dispatch while preparing
+      grid.querySelectorAll("[data-dispatch]").forEach(b => b.onclick = async () => {
+        const orderId = b.dataset.dispatch;
+        b.disabled = true;
+        try {
+          await runTransaction(db, async (tx) => {
+            const ref = doc(db, "stores", STORE_ID, "orders", orderId);
+            const snap = await tx.get(ref);
+            if (!snap.exists()) throw new Error("Order not found");
+            const cur = snap.data();
+            if (cur.orderType !== "delivery" || cur.riderStatus !== "none") throw new Error("Already dispatched");
+            tx.update(ref, { riderStatus: "searching", updatedAt: serverTimestamp() });
+          });
+          showToast("Riders notified!", "info");
+        } catch (err) { showToast("Dispatch failed: " + err.message, "error"); b.disabled = false; }
+      });
+
+      // Atomic Reject
+      grid.querySelectorAll("[data-reject]").forEach(b => b.onclick = async () => {
+        const reason = prompt("Rejection reason:", "Item currently unavailable");
+        if (reason === null) return;
+        const orderId = b.dataset.reject;
+        b.disabled = true;
+        try {
+          await runTransaction(db, async (tx) => {
+            const ref = doc(db, "stores", STORE_ID, "orders", orderId);
+            const snap = await tx.get(ref);
+            if (!snap.exists()) throw new Error("Order not found");
+            const cur = snap.data();
+            if (!["placed", "accepted"].includes(cur.status)) throw new Error(`Cannot reject ${cur.status} order`);
+            tx.update(ref, {
+              status: "rejected",
+              riderStatus: "none",
+              rejectReason: String(reason || "Rejected by store").slice(0, 160),
+              rejectedBy: currentProfile.name || currentUser.email,
+              rejectedAtMs: Date.now(),
+              updatedAt: serverTimestamp()
+            });
+          });
+          showToast("Order rejected", "info");
+        } catch (err) { showToast("Reject failed: " + err.message, "error"); b.disabled = false; }
+      });
+
+      // Complete non-delivery (Pickup / Dine-In) — staff does NOT modify paymentStatus
+      grid.querySelectorAll("[data-done]").forEach(b => b.onclick = async () => {
+        const orderId = b.dataset.done;
+        b.disabled = true;
+        try {
+          await runTransaction(db, async (tx) => {
+            const ref = doc(db, "stores", STORE_ID, "orders", orderId);
+            const snap = await tx.get(ref);
+            if (!snap.exists()) throw new Error("Order not found");
+            const cur = snap.data();
+            if (cur.orderType === "delivery") throw new Error("Delivery orders require rider PIN or Owner override");
+            if (!["accepted", "preparing", "ready"].includes(cur.status)) throw new Error(`Cannot complete ${cur.status}`);
+            tx.update(ref, {
+              status: "completed",
+              verificationMethod: "not_required",
+              servedBy: currentProfile.name || currentUser.email,
+              deliveredAtMs: Date.now(),
+              updatedAt: serverTimestamp()
+            });
+          });
+          showToast("Order marked Served / Picked Up!", "success");
+        } catch (err) { showToast("Complete failed: " + err.message, "error"); b.disabled = false; }
+      });
+
+      // Release rider temporary lock
+      grid.querySelectorAll("[data-unlock]").forEach(b => b.onclick = async () => {
+        const orderId = b.dataset.unlock;
+        b.disabled = true;
+        try {
+          await runTransaction(db, async (tx) => {
+            const ref = doc(db, "stores", STORE_ID, "orders", orderId);
+            const snap = await tx.get(ref);
+            if (!snap.exists()) return;
+            const cur = snap.data();
+            if (cur.riderStatus !== "locked") throw new Error("Order is not on temporary hold");
+            const hist = Array.isArray(cur.assignmentHistory) ? cur.assignmentHistory : [];
+            tx.update(ref, {
+              riderStatus: "searching",
+              lockedByRiderId: null, lockedByRiderName: null, lockedByRiderPhone: null, lockExpiresAt: null,
+              assignmentHistory: [...hist, { action: "lock_released_by_kitchen", by: currentProfile.name || currentUser.email, atMs: Date.now() }],
+              updatedAt: serverTimestamp()
+            });
+          });
+          showToast("Rider lock released", "info");
+        } catch (err) { showToast("Unlock failed: " + err.message, "error"); b.disabled = false; }
+      });
+
+      // Owner-only PIN Reveal
+      grid.querySelectorAll("[data-pin]").forEach(b => b.onclick = async () => {
+        if (!isOwnerOrSA) return showToast("Sirf Owner PIN dekh sakte hain", "error");
+        b.disabled = true;
+        try {
+          const s = await getDoc(doc(db, "stores", STORE_ID, "orders", b.dataset.pin, "secret", "pin"));
+          if (s.exists()) { revealedPins[b.dataset.pin] = s.data().pin; renderOrders(); }
+          else showToast("PIN record nahi mila", "error");
+        } catch (err) { showToast("PIN read failed: " + err.message, "error"); }
+        finally { b.disabled = false; }
+      });
+
+      // Owner-only Delivery Override
+      grid.querySelectorAll("[data-override]").forEach(b => b.onclick = async () => {
+        if (!isOwnerOrSA) return showToast("Sirf Owner delivery override kar sakte hain", "error");
+        const reason = prompt("Owner Override Reason:", "Verified on phone call with customer");
+        if (!reason) return;
+        b.disabled = true;
+        try {
+          await updateDoc(doc(db, "stores", STORE_ID, "orders", b.dataset.override), {
+            status: "completed", riderStatus: "delivered", pinVerified: false,
+            verificationMethod: "owner_override", overrideReason: reason,
+            overrideBy: currentProfile.name || currentUser.email,
+            deliveredAtMs: Date.now(), updatedAt: serverTimestamp()
+          });
+          showToast("Order completed via Owner Override", "success");
+        } catch (err) { showToast("Override failed: " + err.message, "error"); b.disabled = false; }
+      });
+    }
+
+    setInterval(() => {
+      const now = Date.now(); let expAny = false;
+      document.querySelectorAll("[data-lock-timer]").forEach(el => {
+        const exp = Number(el.dataset.lockTimer);
+        if (exp <= now) expAny = true; else el.textContent = formatCountdown(exp - now);
+      });
+      if (expAny) renderOrders();
+    }, 1000);
+  </script>
+</body>
+</html>

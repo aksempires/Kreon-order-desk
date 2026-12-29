@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rider Dispatch Panel — Order Desk</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+  <style>
+    :root { --bg: #f4f6f9; --primary: #c2410c; --primary-dark: #9a3412; --ink: #111827; --muted: #64748b; --border: #e2e8f0; --green: #15803d; --blue: #1d4ed8; --red: #b91c1c; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body { background: var(--bg); color: var(--ink); min-height: 100vh; padding-bottom: 40px; }
+    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 18px; }
+    .login-card { background: #fff; width: 100%; max-width: 400px; border-radius: 22px; padding: 26px 22px; border: 1px solid var(--border); box-shadow: 0 12px 30px rgba(0,0,0,.08); }
+    .field { margin-bottom: 13px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+    .field input { width: 100%; padding: 11px 12px; border: 1.5px solid var(--border); border-radius: 11px; font-size: 14px; outline: none; }
+    header { background: #0f172a; color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; position: sticky; top: 0; z-index: 30; }
+    .sound-bar { background: #fef3c7; color: #92400e; padding: 10px 16px; font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .gps-bar {
+      background: #eff6ff; color: #1e40af; border-bottom: 1px solid #bfdbfe; padding: 9px 16px;
+      font-size: 12.5px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .gps-bar.live { background: #dcfce7; color: #14532d; border-color: #86efac; }
+    .gps-bar.err { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+    .gps-note { background: #f8fafc; color: #475569; border-bottom: 1px solid var(--border); padding: 6px 16px; font-size: 11px; font-weight: 600; }
+    .wrap { max-width: 720px; margin: 0 auto; padding: 14px; }
+    .kpi-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .kpi { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
+    .kpi-label { font-size: 11.5px; color: var(--muted); font-weight: 700; }
+    .kpi-val { font-size: 20px; font-weight: 800; margin-top: 2px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tab { flex: 1; padding: 9px 12px; border-radius: 12px; border: 1.5px solid var(--border); background: #fff; font-weight: 800; font-size: 12.5px; cursor: pointer; text-align: center; }
+    .tab.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .sec-title { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin: 16px 0 8px; }
+    .card { background: #fff; border: 1.5px solid var(--border); border-radius: 16px; padding: 15px; margin-bottom: 12px; }
+    .card.my-active { border-color: var(--green); }
+    .card.locked-other { background: #f8fafc; opacity: .82; border-style: dashed; }
+    .badge { font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 999px; display: inline-block; }
+    .b-orange { background: #ffedd5; color: #9a3412; }
+    .b-green { background: #dcfce7; color: #15803d; }
+    .b-blue { background: #dbeafe; color: #1d4ed8; }
+    .b-amber { background: #fef3c7; color: #92400e; }
+    .b-gray { background: #e2e8f0; color: #475569; }
+    .b-red { background: #fee2e2; color: #b91c1c; }
+    .btn { padding: 11px 14px; border-radius: 11px; border: none; font-weight: 800; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .btn-red { background: #fee2e2; color: var(--red); }
+    .btn-ghost { background: #f1f5f9; color: var(--ink); }
+    .btn-full { width: 100%; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+
+    /* Rider Live Customer Map Card */
+    .route-card {
+      background: #fff; border: 2px solid #1d4ed8; border-radius: 16px; overflow: hidden; margin-bottom: 14px; display: none;
+    }
+    .route-head {
+      background: #eff6ff; padding: 10px 13px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+      font-size: 12.5px; font-weight: 800; color: #1e3a8a;
+    }
+    .route-pills { display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px; background: #f8fafc; border-bottom: 1px solid var(--border); }
+    .route-pill { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border); background: #fff; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .route-pill.active { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+    #riderLiveMap { width: 100%; height: 240px; z-index: 1; }
+    .route-foot { padding: 9px 13px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; background: #f8fafc; }
+    .map-emoji-pin { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 2.5px solid #16a34a; font-size: 18px; box-shadow: 0 4px 12px rgba(0,0,0,.25); }
+    .map-emoji-pin.cust { border-color: #1d4ed8; background: #eff6ff; }
+
+    .note-box { margin-top: 6px; padding: 7px 9px; background: #fef3c7; border-radius: 9px; font-size: 12px; color: #92400e; font-weight: 700; }
+    .pin-verify-box { background: #fff7ed; border: 1.5px solid #fdba74; border-radius: 13px; padding: 12px; margin-top: 12px; }
+    .pin-input { width: 100%; padding: 11px; font-size: 20px; font-weight: 800; letter-spacing: 8px; text-align: center; border: 2px solid var(--primary); border-radius: 10px; background: #fff; margin: 8px 0; outline: none; }
+    .shake { animation: shakeAnim .32s ease; }
+    @keyframes shakeAnim { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+  </style>
+</head>
+<body>
+  <div id="loginView" class="login-wrap">
+    <div class="login-card">
+      <div style="font-size:12px;font-weight:800;color:var(--primary);text-transform:uppercase;" id="loginStoreTag">Delivery Partner</div>
+      <h2 style="font-size:22px;font-weight:800;margin:4px 0 6px;">🛵 Delivery Boy Login</h2>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:18px;">Apne rider email aur password se login karein.</p>
+      <form id="loginForm">
+        <div class="field"><label>Rider Email</label><input type="email" id="emailInput" placeholder="rahul@cafe.in" required /></div>
+        <div class="field"><label>Password</label><input type="password" id="passInput" placeholder="••••••••" required /></div>
+        <button type="submit" class="btn btn-primary btn-full" id="loginSubmitBtn">Login as Rider</button>
+      </form>
+      <div id="loginErr" style="color:var(--red);font-size:12.5px;font-weight:600;margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <div id="appView" style="display:none;">
+    <header>
+      <div>
+        <div style="font-weight:800;font-size:16px;" id="headerStoreName">🛵 Rider Dispatch</div>
+        <div style="font-size:12px;color:#cbd5e1;" id="riderNameLabel"></div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-green btn-sm" id="dutyToggleBtn">● Online</button>
+        <button class="btn btn-red btn-sm" id="logoutBtn">Logout</button>
+      </div>
+    </header>
+    <div class="sound-bar" id="soundBar">
+      <span>🔔 Naye delivery orders ki ring bajne ke liye tap karein.</span>
+      <button class="btn btn-primary btn-sm" id="enableSoundBtn">Enable Alert</button>
+    </div>
+    <div class="gps-bar" id="gpsBar">
+      <span id="gpsBarText">📡 GPS Standby — Active delivery confirm hote hi live GPS auto-start ho jayega (battery saver).</span>
+      <button class="btn btn-blue btn-sm" id="gpsRetryBtn">📡 Refresh GPS</button>
+    </div>
+    <div class="gps-note">ℹ️ Privacy & Browser Limit: GPS sirf active delivery ke dauran store aur assigned customer ke saath share hota hai. Mobile browser screen lock/background me GPS pause kar sakta hai (continuous background tracking ke liye native Android app zaroori hota hai).</div>
+
+    <div class="wrap">
+      <div class="kpi-row">
+        <div class="kpi"><div class="kpi-label">My Delivered Orders</div><div class="kpi-val" id="kpiDelivered">0</div></div>
+        <div class="kpi"><div class="kpi-label">Pending COD Cash</div><div class="kpi-val" style="color:var(--primary);" id="kpiCod">₹0</div></div>
+      </div>
+
+      <div class="tabs">
+        <button type="button" class="tab active" data-rtab="dispatch">🛵 Active & Queue</button>
+        <button type="button" class="tab" data-rtab="history">✅ Delivery History (<span id="histCount">0</span>)</button>
+      </div>
+
+      <div id="tab_dispatch">
+        <!-- Dedicated Persistent Live Route Map (Rider <-> Customer) -->
+        <div class="route-card" id="riderRouteCard">
+          <div class="route-head">
+            <span id="routeTitle">🗺️ Live Customer Location</span>
+            <span id="routeDistBadge" class="badge b-blue">Calculating...</span>
+          </div>
+          <div class="route-pills" id="routeOrderPills" style="display:none;"></div>
+          <div id="riderLiveMap"></div>
+          <div class="route-foot">
+            <span id="routeFootInfo" style="color:var(--muted);font-weight:600;">Customer drop pin (Approx. ETA, not live traffic-aware)</span>
+            <a id="routeNavBtn" href="#" target="_blank" rel="noopener" class="btn btn-blue btn-sm">🧭 Navigate (Google Maps)</a>
+          </div>
+        </div>
+
+        <div class="sec-title">📦 My Active Deliveries</div>
+        <div id="myOrdersBox"></div>
+        <div class="sec-title">🔔 Incoming Delivery Queue</div>
+        <div id="queueBox"></div>
+      </div>
+
+      <div id="tab_history" style="display:none;">
+        <div class="sec-title">✅ My Recent Completed Deliveries</div>
+        <div id="historyBox"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as fbCfg from "./firebase-config.js";
+    import {
+      OSM_TILE_URL, OSM_ATTRIBUTION, verifySuperAdmin, initNetworkBanner,
+      haversineKm, formatDistance, formatAgo, fetchApproxRoute, maskAddressForQueue
+    } from "./app-utils.js";
+    import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+    import {
+      collection, doc, getDoc, onSnapshot, updateDoc, runTransaction,
+      serverTimestamp, query, orderBy, limit, where
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+    const {
+      db, auth, app, getStoreId, DEFAULT_SETTINGS, applyThemeColor,
+      hashDeliveryPin, formatINR, formatTime, formatDateShort, formatCountdown,
+      buildWaLink, unlockAudio, playAlertChime, escapeHtml, showToast
+    } = fbCfg;
+    const USE_CLOUD_FUNCTIONS = Boolean(fbCfg.USE_CLOUD_FUNCTIONS);
+    const FUNCTIONS_REGION = fbCfg.FUNCTIONS_REGION || "asia-south1";
+
+    initNetworkBanner();
+
+    const STORE_ID = getStoreId();
+    document.getElementById("loginStoreTag").textContent = `Store: ${STORE_ID || "Invalid"}`;
+
+    let currentUser = null, profile = null, settings = { ...DEFAULT_SETTINGS };
+    let myOrders = [], queueOrders = [];
+    let activeTab = "dispatch";
+    let unsubQueue = null, unsubMyAll = null, unsubSettings = null;
+    let knownAvailableIds = new Set(), initialDone = false;
+
+    // Live GPS + WakeLock + Map state
+    let riderCoords = null; // { lat, lng, acc, ts }
+    let gpsWatchId = null;
+    let wakeLock = null;
+    let lastGpsPushMs = 0;
+    let lastGpsPushCoords = null;
+    let selectedMapOrderId = null;
+    let riderMap = null, mapRiderMarker = null, mapCustMarker = null, mapRouteLine = null;
+    let mapLastFittedOrderId = null, mapLastRouteKey = "";
+
+    const draftPin = {};
+    const draftCod = {};
+
+    function getOrderDistBadge(o) {
+      if (!riderCoords || o.lat == null || o.lng == null) return "";
+      const cLat = Number(o.lat), cLng = Number(o.lng);
+      if (!Number.isFinite(cLat) || !Number.isFinite(cLng)) return "";
+      const km = haversineKm(riderCoords.lat, riderCoords.lng, cLat, cLng) * 1.28;
+      const mins = Math.max(2, Math.round((km / 22) * 60));
+      return `<span class="badge b-blue">📏 ~${escapeHtml(formatDistance(km))} (~${mins}m)</span>`;
+    }
+
+    function buildNavUrl(o) {
+      if (o.lat != null && o.lng != null && Number.isFinite(Number(o.lat)) && Number.isFinite(Number(o.lng))) {
+        if (riderCoords) {
+          return `https://www.google.com/maps/dir/?api=1&origin=${riderCoords.lat},${riderCoords.lng}&destination=${Number(o.lat)},${Number(o.lng)}&travelmode=two-wheeler`;
+        }
+        return `https://www.google.com/maps/dir/?api=1&destination=${Number(o.lat)},${Number(o.lng)}&travelmode=two-wheeler`;
+      }
+      return o.mapsUrl || (o.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.address)}` : "");
+    }
+
+    async function manageWakeLock(shouldLock) {
+      if (!("wakeLock" in navigator)) return;
+      try {
+        if (shouldLock && !wakeLock) {
+          wakeLock = await navigator.wakeLock.request("screen");
+          wakeLock.addEventListener("release", () => { wakeLock = null; });
+        } else if (!shouldLock && wakeLock) {
+          await wakeLock.release();
+          wakeLock = null;
+        }
+      } catch {}
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && currentUser) {
+        const hasLive = getMyLiveTrackingOrders().length > 0;
+        if (hasLive) {
+          manageWakeLock(true);
+          if (gpsWatchId === null) startRiderGps();
+        }
+      }
+    });
+
+    function getMyLiveTrackingOrders() {
+      if (!currentUser) return [];
+      const uid = currentUser.uid;
+      return myOrders.filter(o =>
+        o.lockedByRiderId === uid &&
+        ["coming_to_store", "picked_up"].includes(o.status) &&
+        ["confirmed", "picked_up"].includes(o.riderStatus)
+      );
+    }
+
+    function syncGpsLifecycle() {
+      const liveOrders = getMyLiveTrackingOrders();
+      if (liveOrders.length > 0) {
+        manageWakeLock(true);
+        if (gpsWatchId === null) startRiderGps();
+      } else {
+        // Stop GPS automatically when no active deliveries (saves battery & protects rider privacy)
+        if (gpsWatchId !== null) stopRiderGps("standby");
+        manageWakeLock(false);
+      }
+    }
+
+    async function pushRiderLocationToOrders(force = false) {
+      if (!riderCoords || !currentUser || !navigator.onLine) return;
+      const liveOrders = getMyLiveTrackingOrders();
+      if (!liveOrders.length) return;
+
+      const now = Date.now();
+      const movedKm = lastGpsPushCoords
+        ? haversineKm(lastGpsPushCoords.lat, lastGpsPushCoords.lng, riderCoords.lat, riderCoords.lng)
+        : 999;
+
+      if (!force) {
+        const elapsed = now - lastGpsPushMs;
+        if (elapsed < 6000) return;
+        if (movedKm < 0.015 && elapsed < 20000) return;
+      }
+
+      lastGpsPushMs = now;
+      lastGpsPushCoords = { lat: riderCoords.lat, lng: riderCoords.lng };
+
+      await Promise.all(liveOrders.map(o =>
+        updateDoc(doc(db, "stores", STORE_ID, "orders", o.id), {
+          riderLat: riderCoords.lat,
+          riderLng: riderCoords.lng,
+          riderAccuracy: riderCoords.acc,
+          riderLocationUpdatedAtMs: now
+        }).catch(() => {})
+      ));
+    }
+
+    function startRiderGps() {
+      const bar = document.getElementById("gpsBar");
+      const txt = document.getElementById("gpsBarText");
+      if (!navigator.geolocation) {
+        bar.className = "gps-bar err";
+        txt.textContent = "⚠️ Is device me GPS supported nahi hai.";
+        return;
+      }
+      if (gpsWatchId !== null) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+        gpsWatchId = null;
+      }
+      bar.className = "gps-bar";
+      txt.textContent = "📡 GPS permission & signal connect ho raha hai...";
+
+      gpsWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          riderCoords = {
+            lat: Number(pos.coords.latitude.toFixed(6)),
+            lng: Number(pos.coords.longitude.toFixed(6)),
+            acc: Math.round(pos.coords.accuracy || 0),
+            ts: Date.now()
+          };
+          const liveCnt = getMyLiveTrackingOrders().length;
+          bar.className = "gps-bar live";
+          txt.textContent = liveCnt > 0
+            ? `🟢 Live GPS Active (±${riderCoords.acc}m) · Sharing with ${liveCnt} active order${liveCnt > 1 ? "s" : ""} · Updated ${formatAgo(riderCoords.ts)}`
+            : `🟢 GPS Ready (±${riderCoords.acc}m) · Standby (no active delivery)`;
+
+          pushRiderLocationToOrders(false);
+          updateRiderRouteMap();
+          updateDistanceLabelsInDom();
+        },
+        (err) => {
+          bar.className = "gps-bar err";
+          txt.textContent = `⚠️ GPS Off / Denied (${err.message}). Location allow karke Refresh GPS dabayein.`;
+        },
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+      );
+    }
+
+    function stopRiderGps(mode = "off") {
+      if (gpsWatchId !== null) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+        gpsWatchId = null;
+      }
+      manageWakeLock(false);
+      riderCoords = null;
+      const bar = document.getElementById("gpsBar");
+      const txt = document.getElementById("gpsBarText");
+      if (bar && txt && mode === "standby") {
+        bar.className = "gps-bar";
+        txt.textContent = "📡 GPS Standby — Active delivery confirm hote hi live GPS auto-start ho jayega (battery saver).";
+      }
+    }
+
+    function updateDistanceLabelsInDom() {
+      if (!riderCoords) return;
+      document.querySelectorAll("[data-dist-order]").forEach(el => {
+        const o = myOrders.find(x => x.id === el.dataset.distOrder);
+        if (!o || o.lat == null || o.lng == null) return;
+        const km = haversineKm(riderCoords.lat, riderCoords.lng, Number(o.lat), Number(o.lng)) * 1.28;
+        const mins = Math.max(2, Math.round((km / 22) * 60));
+        el.textContent = `📏 ~${formatDistance(km)} (~${mins}m)`;
+      });
+    }
+
+    async function updateRiderRouteMap() {
+      const card = document.getElementById("riderRouteCard");
+      const activeList = getMyLiveTrackingOrders();
+      if (!activeList.length) {
+        card.style.display = "none";
+        return;
+      }
+      if (!selectedMapOrderId || !activeList.some(o => o.id === selectedMapOrderId)) {
+        selectedMapOrderId = activeList[0].id;
+      }
+      const target = activeList.find(o => o.id === selectedMapOrderId) || activeList[0];
+      const hasCust = target.lat != null && target.lng != null && Number.isFinite(Number(target.lat)) && Number.isFinite(Number(target.lng));
+
+      if (!hasCust && !riderCoords) {
+        card.style.display = "none";
+        return;
+      }
+      card.style.display = "block";
+
+      const pillsEl = document.getElementById("routeOrderPills");
+      if (activeList.length > 1) {
+        pillsEl.style.display = "flex";
+        pillsEl.innerHTML = activeList.map(o =>
+          `<button type="button" class="route-pill ${o.id === target.id ? "active" : ""}" data-map-ord="${escapeHtml(o.id)}">${escapeHtml(o.orderNumber)} · ${escapeHtml(o.customerName || "")}</button>`
+        ).join("");
+        pillsEl.querySelectorAll("[data-map-ord]").forEach(b => {
+          b.onclick = () => { selectedMapOrderId = b.dataset.mapOrd; mapLastFittedOrderId = null; mapLastRouteKey = ""; updateRiderRouteMap(); };
+        });
+      } else {
+        pillsEl.style.display = "none";
+      }
+
+      document.getElementById("routeTitle").textContent = `🗺️ ${target.orderNumber} · ${target.customerName || "Customer"}`;
+      const distBadge = document.getElementById("routeDistBadge");
+      const footInfo = document.getElementById("routeFootInfo");
+      const navBtn = document.getElementById("routeNavBtn");
+      navBtn.href = buildNavUrl(target) || "#";
+      navBtn.style.display = navBtn.href.endsWith("#") ? "none" : "inline-flex";
+
+      if (hasCust && riderCoords) {
+        const km = haversineKm(riderCoords.lat, riderCoords.lng, Number(target.lat), Number(target.lng)) * 1.28;
+        const mins = Math.max(2, Math.round((km / 22) * 60));
+        distBadge.textContent = `📏 ~${formatDistance(km)} · ~${mins} min (Approx.)`;
+        footInfo.textContent = `📍 ${target.address || "Pinned GPS"} · Accuracy ±${riderCoords.acc}m`;
+      } else if (hasCust) {
+        distBadge.textContent = "📍 Customer Pinned";
+        footInfo.textContent = "Refresh GPS dabayein live route dekhne ke liye";
+      } else {
+        distBadge.textContent = "📡 Rider GPS Live";
+        footInfo.textContent = `Address: ${target.address || "—"}`;
+      }
+
+      if (typeof window.L === "undefined") return;
+
+      const cLat = hasCust ? Number(target.lat) : null;
+      const cLng = hasCust ? Number(target.lng) : null;
+      const initLat = riderCoords ? riderCoords.lat : cLat;
+      const initLng = riderCoords ? riderCoords.lng : cLng;
+
+      if (!riderMap) {
+        riderMap = window.L.map("riderLiveMap", { zoomControl: true, attributionControl: true }).setView([initLat, initLng], 15);
+        window.L.tileLayer(OSM_TILE_URL, { maxZoom: 19, attribution: OSM_ATTRIBUTION }).addTo(riderMap);
+        setTimeout(() => { try { riderMap.invalidateSize(); } catch {} }, 250);
+      }
+
+      if (riderCoords) {
+        if (!mapRiderMarker) {
+          const rIcon = window.L.divIcon({ html: `<div class="map-emoji-pin">🛵</div>`, className: "", iconSize: [34, 34], iconAnchor: [17, 17] });
+          mapRiderMarker = window.L.marker([riderCoords.lat, riderCoords.lng], { icon: rIcon }).addTo(riderMap).bindPopup("<strong>🛵 You (Rider)</strong>");
+        } else {
+          mapRiderMarker.setLatLng([riderCoords.lat, riderCoords.lng]);
+        }
+      }
+
+      if (hasCust) {
+        if (!mapCustMarker) {
+          const cIcon = window.L.divIcon({ html: `<div class="map-emoji-pin cust">🏠</div>`, className: "", iconSize: [34, 34], iconAnchor: [17, 17] });
+          mapCustMarker = window.L.marker([cLat, cLng], { icon: cIcon }).addTo(riderMap);
+        } else {
+          mapCustMarker.setLatLng([cLat, cLng]);
+        }
+        mapCustMarker.bindPopup(`<strong>🏠 ${escapeHtml(target.customerName || "Customer")}</strong><br/>${escapeHtml(target.address || "")}`);
+      } else if (mapCustMarker) {
+        riderMap.removeLayer(mapCustMarker);
+        mapCustMarker = null;
+      }
+
+      if (riderCoords && hasCust) {
+        if (!mapRouteLine) {
+          mapRouteLine = window.L.polyline([[riderCoords.lat, riderCoords.lng], [cLat, cLng]], { color: "#1d4ed8", weight: 4, opacity: 0.85 }).addTo(riderMap);
+        }
+        if (mapLastFittedOrderId !== target.id) {
+          riderMap.fitBounds(window.L.latLngBounds([[riderCoords.lat, riderCoords.lng], [cLat, cLng]]), { padding: [36, 36], maxZoom: 16 });
+          mapLastFittedOrderId = target.id;
+        }
+        const rKey = `${riderCoords.lat.toFixed(4)},${riderCoords.lng.toFixed(4)}|${cLat.toFixed(4)},${cLng.toFixed(4)}`;
+        if (mapLastRouteKey !== rKey) {
+          mapLastRouteKey = rKey;
+          const route = await fetchApproxRoute(riderCoords.lat, riderCoords.lng, cLat, cLng, 0);
+          if (mapRouteLine && selectedMapOrderId === target.id) {
+            mapRouteLine.setLatLngs(route.coords);
+            const tag = route.source === "osrm" ? "Road" : "Approx.";
+            distBadge.textContent = `📏 ${formatDistance(route.distanceKm)} (${tag}) · ~${route.etaMins} min`;
+          }
+        }
+      } else {
+        if (mapRouteLine) { riderMap.removeLayer(mapRouteLine); mapRouteLine = null; }
+        if (mapLastFittedOrderId !== target.id) {
+          riderMap.setView([initLat, initLng], 15);
+          mapLastFittedOrderId = target.id;
+        }
+      }
+    }
+
+    document.querySelectorAll("[data-rtab]").forEach(t => {
+      t.onclick = () => {
+        activeTab = t.dataset.rtab;
+        document.querySelectorAll("[data-rtab]").forEach(x => x.classList.toggle("active", x.dataset.rtab === activeTab));
+        document.getElementById("tab_dispatch").style.display = activeTab === "dispatch" ? "block" : "none";
+        document.getElementById("tab_history").style.display = activeTab === "history" ? "block" : "none";
+        if (activeTab === "dispatch" && riderMap) setTimeout(() => { try { riderMap.invalidateSize(); } catch {} }, 150);
+      };
+    });
+
+    document.getElementById("loginForm").onsubmit = async (e) => {
+      e.preventDefault();
+      if (!STORE_ID) {
+        document.getElementById("loginErr").textContent = "Store ID missing in URL (?store=slug).";
+        return;
+      }
+      const btn = document.getElementById("loginSubmitBtn");
+      document.getElementById("loginErr").textContent = "";
+      btn.disabled = true; btn.textContent = "Logging in...";
+      try {
+        await signInWithEmailAndPassword(auth, document.getElementById("emailInput").value.trim(), document.getElementById("passInput").value);
+      } catch (err) {
+        document.getElementById("loginErr").textContent = "Login failed: " + err.message;
+      } finally {
+        btn.disabled = false; btn.textContent = "Login as Rider";
+      }
+    };
+    document.getElementById("logoutBtn").onclick = () => signOut(auth);
+    document.getElementById("enableSoundBtn").onclick = () => { unlockAudio(); playAlertChime("rider"); document.getElementById("soundBar").style.display = "none"; };
+    document.getElementById("gpsRetryBtn").onclick = () => { startRiderGps(); pushRiderLocationToOrders(true); };
+
+    document.getElementById("dutyToggleBtn").onclick = async () => {
+      if (!currentUser || !profile || profile.isSuperAdmin) return;
+      const btn = document.getElementById("dutyToggleBtn");
+      const next = profile.online === false;
+      btn.disabled = true;
+      try {
+        await updateDoc(doc(db, "stores", STORE_ID, "users", currentUser.uid), { online: next, lastActiveAtMs: Date.now() });
+        profile.online = next;
+        updateDutyBtn();
+        renderRiderView();
+      } catch (err) {
+        showToast("Status change failed: " + err.message, "error");
+      } finally { btn.disabled = false; }
+    };
+
+    function updateDutyBtn() {
+      const btn = document.getElementById("dutyToggleBtn");
+      btn.textContent = profile.online !== false ? "● Online" : "○ Offline";
+      btn.className = "btn btn-sm " + (profile.online !== false ? "btn-green" : "btn-ghost");
+    }
+
+    function cleanup() {
+      if (unsubQueue) { unsubQueue(); unsubQueue = null; }
+      if (unsubMyAll) { unsubMyAll(); unsubMyAll = null; }
+      if (unsubSettings) { unsubSettings(); unsubSettings = null; }
+      stopRiderGps("off");
+      if (riderMap) { try { riderMap.remove(); } catch {} riderMap = null; mapRiderMarker = null; mapCustMarker = null; mapRouteLine = null; }
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        cleanup();
+        currentUser = null; profile = null;
+        document.getElementById("loginView").style.display = "flex";
+        document.getElementById("appView").style.display = "none";
+        return;
+      }
+      if (!STORE_ID) {
+        await signOut(auth).catch(() => {});
+        document.getElementById("loginErr").textContent = "Store ID missing in URL (?store=slug).";
+        return;
+      }
+      try {
+        const isSA = await verifySuperAdmin(user, db);
+        const snap = await getDoc(doc(db, "stores", STORE_ID, "users", user.uid));
+        if (!isSA && (!snap.exists() || !["rider", "staff", "owner"].includes(snap.data().role) || snap.data().active === false)) {
+          await signOut(auth);
+          document.getElementById("loginErr").textContent = "Access denied: Is store ka active Rider account nahi hai.";
+          return;
+        }
+        currentUser = user;
+        profile = snap.exists() ? snap.data() : { name: "Kreon Super Admin", phone: "", role: "owner", online: true, isSuperAdmin: true };
+        document.getElementById("riderNameLabel").textContent = `${profile.name} · ${profile.phone || user.email}`;
+        updateDutyBtn();
+        document.getElementById("loginView").style.display = "none";
+        document.getElementById("appView").style.display = "block";
+
+        unsubSettings = onSnapshot(doc(db, "stores", STORE_ID, "settings", "config"), s => {
+          if (s.exists()) {
+            settings = { ...DEFAULT_SETTINGS, ...s.data() };
+            if (settings.themeColor) applyThemeColor(settings.themeColor);
+            document.getElementById("headerStoreName").textContent = `🛵 ${settings.storeName || STORE_ID} — Rider`;
+            document.title = `Rider · ${settings.storeName || STORE_ID}`;
+          }
+        }, (err) => showToast("Settings read error: " + err.message, "error"));
+
+        // Scoped Listener 1: Only THIS rider's assigned/completed orders (matches firestore.rules)
+        const myQ = query(
+          collection(db, "stores", STORE_ID, "orders"),
+          where("lockedByRiderId", "==", user.uid),
+          orderBy("createdAtMs", "desc"),
+          limit(100)
+        );
+        unsubMyAll = onSnapshot(myQ, (qs) => {
+          myOrders = qs.docs.map(d => ({ id: d.id, ...d.data() }));
+          renderRiderView();
+          renderHistory();
+          syncGpsLifecycle();
+          updateRiderRouteMap();
+          pushRiderLocationToOrders(false);
+        }, (err) => showToast("Assigned orders error: " + err.message, "error"));
+
+        // Scoped Listener 2: Only unassigned/locked delivery queue (matches firestore.rules)
+        const qQueue = query(
+          collection(db, "stores", STORE_ID, "orders"),
+          where("orderType", "==", "delivery"),
+          where("riderStatus", "in", ["searching", "locked"]),
+          orderBy("createdAtMs", "desc"),
+          limit(50)
+        );
+        unsubQueue = onSnapshot(qQueue, (qs) => {
+          queueOrders = qs.docs.map(d => ({ id: d.id, ...d.data() }));
+          const now = Date.now();
+          const avail = queueOrders.filter(o =>
+            ["accepted", "preparing", "ready"].includes(o.status) &&
+            !(o.rejectedByRiders || []).includes(currentUser.uid) &&
+            (o.riderStatus === "searching" || (o.riderStatus === "locked" && (!o.lockExpiresAt || o.lockExpiresAt <= now)))
+          );
+          if (initialDone && profile.online !== false) {
+            for (const o of avail) {
+              if (!knownAvailableIds.has(o.id)) {
+                playAlertChime("rider");
+                showToast(`🔔 New Delivery ${o.orderNumber}!`, "info");
+                break;
+              }
+            }
+          }
+          knownAvailableIds = new Set(avail.map(o => o.id));
+          initialDone = true;
+          renderRiderView();
+        }, (err) => showToast("Queue read error: " + err.message, "error"));
+      } catch (err) {
+        await signOut(auth).catch(() => {});
+        document.getElementById("loginErr").textContent = "Login verify error: " + err.message;
+      }
+    });
+
+    function renderKpis() {
+      const myDel = myOrders.filter(o => o.status === "completed");
+      const pendingCod = myDel.filter(o => (o.paymentMode || "").toUpperCase() === "COD" && !o.codSettled).reduce((s, o) => s + Number(o.total || 0), 0);
+      document.getElementById("kpiDelivered").textContent = myDel.length;
+      document.getElementById("kpiCod").textContent = formatINR(pendingCod);
+      document.getElementById("histCount").textContent = myDel.length;
+    }
+
+    function renderHistory() {
+      const box = document.getElementById("historyBox");
+      const done = myOrders.filter(o => o.status === "completed");
+      if (!done.length) {
+        box.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);font-size:13px;">Abhi tak koi completed delivery nahi hai.</div>`;
+        return;
+      }
+      box.innerHTML = done.map(o => {
+        const payMode = String(o.paymentMode || "COD").toUpperCase();
+        return `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px;">
+              <strong>${escapeHtml(o.orderNumber)} · ${formatINR(Number(o.total || 0))}</strong>
+              <span class="badge ${payMode === "COD" ? (o.codSettled ? "b-green" : "b-amber") : "b-blue"}">
+                ${payMode === "COD" ? (o.codSettled ? "COD Settled" : "COD Pending Settlement") : "Prepaid UPI"}
+              </span>
+            </div>
+            <div style="font-size:12px;color:var(--muted);">
+              ${o.deliveredAtMs ? `${formatDateShort(o.deliveredAtMs)} ${formatTime(o.deliveredAtMs)}` : ""} · ${escapeHtml(o.verificationMethod || "completed")}
+            </div>
+            <div style="font-size:12.5px;margin-top:5px;">📍 ${escapeHtml(maskAddressForQueue(o.address))} · ${(o.items || []).length} item(s)</div>
+          </div>`;
+      }).join("");
+    }
+
+    function renderRiderView() {
+      if (!currentUser) return;
+      const now = Date.now(), uid = currentUser.uid;
+      renderKpis();
+
+      const myActive = myOrders.filter(o =>
+        o.lockedByRiderId === uid &&
+        ["accepted", "preparing", "ready", "coming_to_store", "picked_up"].includes(o.status) &&
+        (o.riderStatus === "confirmed" || o.riderStatus === "picked_up" || (o.riderStatus === "locked" && o.lockExpiresAt > now))
+      );
+      const queue = queueOrders.filter(o =>
+        ["accepted", "preparing", "ready"].includes(o.status) &&
+        !(o.rejectedByRiders || []).includes(uid) &&
+        !myActive.some(m => m.id === o.id) &&
+        o.riderStatus !== "confirmed" && o.riderStatus !== "picked_up"
+      );
+
+      const myBox = document.getElementById("myOrdersBox");
+      myBox.innerHTML = !myActive.length
+        ? `<div class="card" style="text-align:center;color:var(--muted);font-size:13px;">Koi active delivery nahi hai.</div>`
+        : myActive.map(o => {
+            const isHold = o.riderStatus === "locked";
+            const isPicked = o.riderStatus === "picked_up";
+            const payMode = String(o.paymentMode || "COD").toUpperCase();
+            const navUrl = buildNavUrl(o);
+            const waComing = buildWaLink(settings.phone, `🛵 ${profile.name} (Delivery Boy): Coming at store to pick up Order ${o.orderNumber} (${o.customerName}).`);
+            const waDel = buildWaLink(settings.phone, `✅ ${profile.name} (Delivery Boy): Delivered Order ${o.orderNumber} to ${o.customerName}. ${payMode === "COD" ? "Cash Collected: " + formatINR(o.total) : "Prepaid UPI"}`);
+            const savedPinVal = draftPin[o.id] || "";
+            const savedCodChk = draftCod[o.id] ? "checked" : "";
+            const attempts = Number(o.pinAttempts || 0);
+            const pinLocked = attempts >= 5;
+
+            return `
+              <div class="card my-active">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+                  <strong style="font-size:16px;">${escapeHtml(o.orderNumber)} · ${formatINR(Number(o.total || 0))}</strong>
+                  <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+                    ${!isHold && o.lat != null && o.lng != null ? `<span class="badge b-blue" data-dist-order="${escapeHtml(o.id)}">${riderCoords ? `📏 ~${escapeHtml(formatDistance(haversineKm(riderCoords.lat, riderCoords.lng, Number(o.lat), Number(o.lng)) * 1.28))}` : "📍 GPS Pinned"}</span>` : ""}
+                    <span class="badge ${isHold ? "b-amber" : "b-green"}">${isHold ? `🔒 Hold: <span data-lock-timer="${o.lockExpiresAt}">${formatCountdown(o.lockExpiresAt - now)}</span>` : isPicked ? "🚀 Out for Delivery" : o.kitchenReady ? "📦 Food Ready · Go Pickup" : "🛵 Confirmed"}</span>
+                  </div>
+                </div>
+                <div style="font-size:13px;line-height:1.5;">
+                  ${isHold
+                    ? `<div style="color:var(--muted);">🔒 Confirm karne ke baad customer phone aur full drop address unlock hoga.</div>
+                       <div><strong>Drop Area:</strong> ${escapeHtml(maskAddressForQueue(o.address))}</div>`
+                    : `<div><strong>Customer:</strong> ${escapeHtml(o.customerName || "Customer")} · <a href="tel:${escapeHtml(o.customerPhone || "")}" style="color:var(--blue);font-weight:800;">📞 ${escapeHtml(o.customerPhone || "—")}</a></div>
+                       <div><strong>Drop:</strong> ${escapeHtml(o.address || "—")}</div>`}
+                  <div><strong>Payment:</strong> <span class="badge ${payMode === "COD" ? "b-orange" : "b-green"}">${payMode === "COD" ? `COLLECT ${formatINR(Number(o.total || 0))} CASH` : "PREPAID UPI (Store Verified)"}</span></div>
+                  ${o.orderNote ? `<div class="note-box">📝 Note: ${escapeHtml(o.orderNote)}</div>` : ""}
+                  <div style="margin-top:6px;background:#f8fafc;padding:8px;border-radius:9px;font-size:12.5px;">${(o.items || []).map(i => `${i.qty}× ${escapeHtml(i.name)}`).join(" · ")}</div>
+                </div>
+                ${isHold ? `
+                  <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px;">
+                    <button class="btn btn-green btn-full" data-confirm="${o.id}">🛵 Coming at Store (Confirm)</button>
+                    <button class="btn btn-ghost btn-full" data-release="${o.id}">Release Lock</button>
+                  </div>` : `
+                  <div style="display:flex;gap:8px;margin-top:11px;flex-wrap:wrap;">
+                    ${navUrl ? `<a href="${escapeHtml(navUrl)}" target="_blank" rel="noopener" class="btn btn-blue" style="flex:1;">🧭 Navigate Map</a>` : ""}
+                    <a href="${waComing}" target="_blank" rel="noopener" class="btn btn-ghost" style="flex:1;">💬 WhatsApp Staff</a>
+                  </div>
+                  ${!isPicked ? `<button class="btn btn-primary btn-full" style="margin-top:8px;" data-picked="${o.id}">📦 Picked Up — Start Delivery</button>` : `
+                  <div class="pin-verify-box">
+                    <div style="font-size:12.5px;font-weight:800;color:#9a3412;">🔐 Customer Handover Verification</div>
+                    ${payMode === "COD" ? `<label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px;font-weight:700;"><input type="checkbox" id="cod_${o.id}" data-draft-cod="${o.id}" ${savedCodChk} style="width:18px;height:18px;" /> Collected ${formatINR(Number(o.total || 0))} Cash</label>` : ""}
+                    ${pinLocked
+                      ? `<div style="color:var(--red);font-size:12.5px;font-weight:800;margin:8px 0;">⛔ 5 galat PIN attempts — Delivery locked. Store Owner se Override karwayein.</div>`
+                      : `${o.pinRequired ? `<div style="font-size:12px;color:var(--muted);">Customer se 4-digit PIN puchein (${5 - attempts} attempts left):</div><input type="tel" maxlength="4" inputmode="numeric" class="pin-input" id="pin_${o.id}" data-draft-pin="${o.id}" value="${escapeHtml(savedPinVal)}" placeholder="••••" />` : ""}
+                         <button class="btn btn-green btn-full" data-deliver="${o.id}" data-wa="${escapeHtml(waDel)}">✅ ${o.pinRequired ? "Verify PIN & Mark Delivered" : "Mark Delivered"}</button>`}
+                  </div>`}`}
+              </div>`;
+          }).join("");
+
+      const qBox = document.getElementById("queueBox");
+      if (profile.online === false) {
+        qBox.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);font-size:13px;">Aap Offline hain. Orders ke liye Online karein.</div>`;
+      } else if (!queue.length) {
+        qBox.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);font-size:13px;">Queue me koi delivery order nahi hai.</div>`;
+      } else {
+        const lockMin = Math.min(5, Math.max(1, Number(settings.riderLockMinutes || 3)));
+        qBox.innerHTML = queue.map(o => {
+          const lockedOther = o.riderStatus === "locked" && o.lockedByRiderId && o.lockedByRiderId !== uid && o.lockExpiresAt > now;
+          const distTag = getOrderDistBadge(o);
+          return `
+            <div class="card ${lockedOther ? "locked-other" : ""}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                <strong>${escapeHtml(o.orderNumber)} · ${formatINR(Number(o.total || 0))} (${escapeHtml(String(o.paymentMode || "COD").toUpperCase())})</strong>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                  ${distTag}
+                  <span class="badge ${lockedOther ? "b-gray" : "b-orange"}">${lockedOther ? `🔒 ${escapeHtml(o.lockedByRiderName)} (<span data-lock-timer="${o.lockExpiresAt}">${formatCountdown(o.lockExpiresAt - now)}</span>)` : o.kitchenReady ? "📦 Food Ready" : "🔔 Available"}</span>
+                </div>
+              </div>
+              <div style="font-size:13px;color:var(--muted);margin-bottom:10px;">📍 Area: ${escapeHtml(maskAddressForQueue(o.address))} · ${(o.items || []).length} item(s) · ${o.createdAtMs ? formatTime(o.createdAtMs) : ""}</div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-primary" style="flex:1;" data-lock="${o.id}" ${lockedOther ? "disabled" : ""}>${lockedOther ? `🔒 Locked` : `✅ Accept & Lock (${lockMin}m)`}</button>
+                ${!lockedOther ? `<button class="btn btn-red" data-reject="${o.id}">✕ Reject</button>` : ""}
+              </div>
+            </div>`;
+        }).join("");
+      }
+
+      document.querySelectorAll("[data-draft-pin]").forEach(inp => {
+        inp.oninput = () => { draftPin[inp.dataset.draftPin] = inp.value; };
+      });
+      document.querySelectorAll("[data-draft-cod]").forEach(cb => {
+        cb.onchange = () => { draftCod[cb.dataset.draftCod] = cb.checked; };
+      });
+
+      document.querySelectorAll("[data-lock]").forEach(b => b.onclick = () => claimLock(b.dataset.lock, b));
+      document.querySelectorAll("[data-reject]").forEach(b => b.onclick = () => rejectOrder(b.dataset.reject, b));
+      document.querySelectorAll("[data-confirm]").forEach(b => b.onclick = () => confirmComing(b.dataset.confirm, b));
+      document.querySelectorAll("[data-release]").forEach(b => b.onclick = () => releaseLock(b.dataset.release, b));
+      document.querySelectorAll("[data-picked]").forEach(b => b.onclick = () => markPickedUp(b.dataset.picked, b));
+      document.querySelectorAll("[data-deliver]").forEach(b => b.onclick = () => verifyDeliver(b.dataset.deliver, b.dataset.wa, b));
+    }
+
+    async function claimLock(orderId, btn) {
+      btn.disabled = true;
+      const ref = doc(db, "stores", STORE_ID, "orders", orderId);
+      const lockMin = Math.min(5, Math.max(1, Number(settings.riderLockMinutes || 3)));
+      const lockMs = lockMin * 60 * 1000;
+      try {
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(ref);
+          if (!snap.exists()) throw new Error("Order not found");
+          const d = snap.data(), now = Date.now();
+          if (["confirmed", "picked_up"].includes(d.riderStatus) || ["completed", "rejected", "cancelled"].includes(d.status)) {
+            throw new Error("Order already assigned or closed");
+          }
+          if (d.riderStatus === "locked" && d.lockedByRiderId !== currentUser.uid && d.lockExpiresAt > now) {
+            throw new Error(`Locked by ${d.lockedByRiderName}`);
+          }
+          const hist = Array.isArray(d.assignmentHistory) ? d.assignmentHistory : [];
+          tx.update(ref, {
+            riderStatus: "locked",
+            lockedByRiderId: currentUser.uid,
+            lockedByRiderName: profile.name || currentUser.email,
+            lockedByRiderPhone: profile.phone || "",
+            lockExpiresAt: now + lockMs,
+            assignmentHistory: [...hist, { action: "locked", riderId: currentUser.uid, riderName: profile.name || "", atMs: now }],
+            updatedAt: serverTimestamp()
+          });
+        });
+        showToast("Order locked! Tap Coming at Store to confirm.", "success");
+      } catch (e) { showToast(e.message, "error"); btn.disabled = false; }
+    }
+
+    async function confirmComing(orderId, btn) {
+      btn.disabled = true;
+      const ref = doc(db, "stores", STORE_ID, "orders", orderId);
+      try {
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(ref);
+          if (!snap.exists()) throw new Error("Order not found");
+          const d = snap.data(), now = Date.now();
+          if (d.lockedByRiderId !== currentUser.uid || d.riderStatus !== "locked" || (d.lockExpiresAt && d.lockExpiresAt <= now)) {
+            throw new Error("Lock expired ya kisi aur rider ne le liya hai");
+          }
+          const hist = Array.isArray(d.assignmentHistory) ? d.assignmentHistory : [];
+          const payload = {
+            status: "coming_to_store",
+            riderStatus: "confirmed",
+            lockExpiresAt: null,
+            riderConfirmedAtMs: now,
+            assignmentHistory: [...hist, { action: "confirmed", riderId: currentUser.uid, riderName: profile.name || "", atMs: now }],
+            updatedAt: serverTimestamp()
+          };
+          if (riderCoords) {
+            payload.riderLat = riderCoords.lat;
+            payload.riderLng = riderCoords.lng;
+            payload.riderAccuracy = riderCoords.acc;
+            payload.riderLocationUpdatedAtMs = now;
+          }
+          tx.update(ref, payload);
+        });
+        showToast("Confirmed! Live GPS auto-starting for this delivery.", "success");
+        syncGpsLifecycle();
+        pushRiderLocationToOrders(true);
+      } catch (e) { showToast(e.message, "error"); btn.disabled = false; }
+    }
+
+    async function releaseLock(orderId, btn) {
+      btn.disabled = true;
+      const ref = doc(db, "stores", STORE_ID, "orders", orderId);
+      try {
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(ref);
+          if (!snap.exists()) return;
+          const d = snap.data();
+          if (d.lockedByRiderId !== currentUser.uid || d.riderStatus !== "locked") {
+            throw new Error("Yeh lock aapke paas nahi hai");
+          }
+          const hist = Array.isArray(d.assignmentHistory) ? d.assignmentHistory : [];
+          tx.update(ref, {
+            riderStatus: "searching",
+            lockedByRiderId: null, lockedByRiderName: null, lockedByRiderPhone: null, lockExpiresAt: null,
+            assignmentHistory: [...hist, { action: "released", riderId: currentUser.uid, riderName: profile.name || "", atMs: Date.now() }],
+            updatedAt: serverTimestamp()
+          });
+        });
+        showToast("Lock released", "info");
+      } catch (e) { showToast(e.message, "error"); btn.disabled = false; }
+    }
+
+    async function rejectOrder(orderId, btn) {
+      btn.disabled = true;
+      const ref = doc(db, "stores", STORE_ID, "orders", orderId);
+      try {
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(ref);
+          if (!snap.exists()) return;
+          const d = snap.data();
+          const curRej = Array.isArray(d.rejectedByRiders) ? d.rejectedByRiders : [];
+          if (curRej.includes(currentUser.uid)) return;
+          const hist = Array.isArray(d.assignmentHistory) ? d.assignmentHistory : [];
+          tx.update(ref, {
+            rejectedByRiders: [...curRej, currentUser.uid],
+            assignmentHistory: [...hist, { action: "rejected", riderId: currentUser.uid, riderName: profile.name || "", atMs: Date.now() }],
+            updatedAt: serverTimestamp()
+          });
+        });
+        showToast("Order rejected from your queue", "info");
+      } catch (e) { showToast("Reject failed: " + e.message, "error"); btn.disabled = false; }
+    }
+
+    async function markPickedUp(orderId, btn) {
+      btn.disabled = true;
+      const ref = doc(db, "stores", STORE_ID, "orders", orderId);
+      try {
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(ref);
+          if (!snap.exists()) throw new Error("Order not found");
+          const d = snap.data(), now = Date.now();
+          if (d.lockedByRiderId !== currentUser.uid || d.status !== "coming_to_store") {
+            throw new Error("Order cannot be marked picked up right now");
+          }
+          const hist = Array.isArray(d.assignmentHistory) ? d.assignmentHistory : [];
+          const payload = {
+            status: "picked_up",
+            riderStatus: "picked_up",
+            pickedUpAtMs: now,
+            assignmentHistory: [...hist, { action: "picked_up", riderId: currentUser.uid, riderName: profile.name || "", atMs: now }],
+            updatedAt: serverTimestamp()
+          };
+          if (riderCoords) {
+            payload.riderLat = riderCoords.lat;
+            payload.riderLng = riderCoords.lng;
+            payload.riderAccuracy = riderCoords.acc;
+            payload.riderLocationUpdatedAtMs = now;
+          }
+          tx.update(ref, payload);
+        });
+        showToast("Out for Delivery! Customer live location track kar sakta hai.", "success");
+      } catch (e) { showToast("Pickup update failed: " + e.message, "error"); btn.disabled = false; }
+    }
+
+    async function verifyDeliver(orderId, waUrl, btn) {
+      const o = myOrders.find(x => x.id === orderId);
+      if (!o) return;
+      const isCod = (o.paymentMode || "").toUpperCase() === "COD";
+      if (isCod) {
+        const cb = document.getElementById("cod_" + orderId);
+        if (cb && !cb.checked) return showToast("Cash Collected checkbox tick karein!", "error");
+      }
+      const inp = document.getElementById("pin_" + orderId);
+      const pinVal = (inp?.value || "").trim();
+      if (o.pinRequired && !/^[0-9]{4}$/.test(pinVal)) {
+        inp?.classList.add("shake"); setTimeout(() => inp?.classList.remove("shake"), 350);
+        return showToast("4-digit numeric PIN enter karein", "error");
+      }
+
+      btn.disabled = true; btn.textContent = "Verifying...";
+      try {
+        if (USE_CLOUD_FUNCTIONS && app) {
+          const { getFunctions, httpsCallable } = await import("https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js");
+          const fns = getFunctions(app, FUNCTIONS_REGION);
+          const verifyFn = httpsCallable(fns, "verifyDeliveryPin");
+          await verifyFn({ storeId: STORE_ID, orderId, pin: pinVal, codCollected: isCod });
+        } else {
+          const ref = doc(db, "stores", STORE_ID, "orders", orderId);
+          const res = await runTransaction(db, async (tx) => {
+            const snap = await tx.get(ref);
+            if (!snap.exists()) throw new Error("Order not found");
+            const d = snap.data(), now = Date.now();
+            if (d.lockedByRiderId !== currentUser.uid || d.status !== "picked_up") {
+              throw new Error("Order is not in picked_up state");
+            }
+            const curAttempts = Number(d.pinAttempts || 0);
+            if (curAttempts >= 5) throw new Error("PIN locked after 5 failed attempts. Owner override required.");
+
+            if (d.pinRequired) {
+              if (hashDeliveryPin(d.orderId || orderId, pinVal, d.pinSalt) !== d.pinHash) {
+                tx.update(ref, { pinAttempts: curAttempts + 1, lastPinAttemptAtMs: now });
+                return { wrongPin: true, remaining: Math.max(0, 4 - curAttempts) };
+              }
+            }
+            const hist = Array.isArray(d.assignmentHistory) ? d.assignmentHistory : [];
+            tx.update(ref, {
+              status: "completed",
+              riderStatus: "delivered",
+              codCollectedByRider: isCod,
+              pinVerified: Boolean(d.pinRequired),
+              verificationMethod: d.pinRequired ? "pin" : "not_required",
+              deliveredAtMs: now,
+              assignmentHistory: [...hist, { action: "delivered", riderId: currentUser.uid, riderName: profile.name || "", atMs: now }],
+              updatedAt: serverTimestamp()
+            });
+            return { wrongPin: false };
+          });
+
+          if (res?.wrongPin) {
+            inp?.classList.add("shake"); setTimeout(() => inp?.classList.remove("shake"), 350);
+            showToast(`❌ Galat PIN! ${res.remaining} attempt(s) bache hain.`, "error");
+            btn.disabled = false; btn.textContent = `✅ ${o.pinRequired ? "Verify PIN & Mark Delivered" : "Mark Delivered"}`;
+            return;
+          }
+        }
+
+        delete draftPin[orderId]; delete draftCod[orderId];
+        playAlertChime("success");
+        showToast(`✅ ${o.orderNumber} Delivered!`, "success");
+        syncGpsLifecycle();
+        if (confirm("Delivery complete! Staff ko WhatsApp message bhi bhejna hai?")) window.open(waUrl, "_blank", "noopener");
+      } catch (e) {
+        showToast("Delivery update failed: " + e.message, "error");
+        btn.disabled = false; btn.textContent = `✅ ${o.pinRequired ? "Verify PIN & Mark Delivered" : "Mark Delivered"}`;
+      }
+    }
+
+    setInterval(() => {
+      const now = Date.now(); let expAny = false;
+      document.querySelectorAll("[data-lock-timer]").forEach(el => {
+        const exp = Number(el.dataset.lockTimer);
+        if (exp <= now) expAny = true; else el.textContent = formatCountdown(exp - now);
+      });
+      if (expAny) renderRiderView();
+    }, 1000);
+  </script>
+</body>
+</html>
